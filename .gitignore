@@ -1,0 +1,28 @@
+## .NET / Visual Studio
+bin/
+obj/
+out/
+publish/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+TestResults/
+coverage/
+*.trx
+*.coverage
+
+## Generated local release binaries (keep source archive & manifest example tracked)
+releases/*.exe
+releases/Windows9-Performance-Portable-x64.zip
+releases/staging/
+installer/Output/
+
+## OS / Editor
+.DS_Store
+Thumbs.db
+*.tmp
+*.log

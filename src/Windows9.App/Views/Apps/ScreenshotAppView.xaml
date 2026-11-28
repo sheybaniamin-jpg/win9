@@ -1,0 +1,37 @@
+<UserControl
+    x:Class="Windows9.App.Views.Apps.ScreenshotAppView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Padding="14" RowSpacing="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+            <Button Content="Capture Full Screen" Click="OnCaptureFullScreenClick" Style="{StaticResource AccentButtonStyle}" />
+            <Button Content="Capture Region" Click="OnCaptureRegionClick" />
+            <Button Content="Capture Selected Window" Click="OnCaptureWindowClick" />
+            <Button x:Name="BtnSavePng" Content="Save PNG..." IsEnabled="False" Click="OnSavePngClick" />
+            <Button x:Name="BtnCopyClipboard" Content="Copy to Clipboard" IsEnabled="False" Click="OnCopyClipboardClick" />
+        </StackPanel>
+
+        <!-- Region & Target Window Controls -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+            <TextBox x:Name="RegionXBox" Header="X" Text="0" Width="68" />
+            <TextBox x:Name="RegionYBox" Header="Y" Text="0" Width="68" />
+            <TextBox x:Name="RegionWBox" Header="Width" Text="800" Width="80" />
+            <TextBox x:Name="RegionHBox" Header="Height" Text="500" Width="80" />
+            <ComboBox x:Name="WindowsCombo" Header="Capture Target Window" Width="260" DisplayMemberPath="Title" />
+            <Button Content="Refresh Windows" VerticalAlignment="Bottom" Click="OnRefreshWindowsClick" />
+        </StackPanel>
+
+        <Border Grid.Row="2" Style="{StaticResource Win9CardStyle}">
+            <Image x:Name="CapturedPreviewImage" Stretch="Uniform" />
+        </Border>
+
+        <TextBlock x:Name="StatusText" Grid.Row="3" FontSize="12" Foreground="{ThemeResource Win9TextSecondaryBrush}" />
+    </Grid>
+</UserControl>

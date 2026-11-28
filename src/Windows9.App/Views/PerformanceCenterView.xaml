@@ -1,0 +1,267 @@
+<UserControl
+    x:Class="Windows9.App.Views.PerformanceCenterView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Windows9.App.Controls">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="205" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Navigation Rail -->
+        <Border Grid.Column="0" Background="{ThemeResource Win9SidebarBrush}" Padding="10" BorderBrush="{ThemeResource Win9SubtleBorderBrush}" BorderThickness="0,0,1,0">
+            <StackPanel Spacing="6">
+                <TextBlock Text="Performance Center" Style="{StaticResource Win9SectionTitleStyle}" Margin="4,0,0,6" />
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="CPU Monitor" Tag="cpu" Click="OnTabSelected" />
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="RAM Monitor" Tag="ram" Click="OnTabSelected" />
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Disk Monitor" Tag="disk" Click="OnTabSelected" />
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="GPU Monitor" Tag="gpu" Click="OnTabSelected" />
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Process Manager" Tag="processes" Click="OnTabSelected" />
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Startup Manager" Tag="startup" Click="OnTabSelected" />
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Storage Analyzer" Tag="storage" Click="OnTabSelected" />
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Recommendations" Tag="recommendations" Click="OnTabSelected" />
+
+                <Border Height="1" Background="{ThemeResource Win9SubtleBorderBrush}" Margin="0,10" />
+                <TextBlock Text="Refresh Interval" FontSize="11" Foreground="{ThemeResource Win9TextSecondaryBrush}" />
+                <ComboBox x:Name="PollingCombo" HorizontalAlignment="Stretch" SelectionChanged="OnPollingIntervalChanged">
+                    <ComboBoxItem Content="1 second" Tag="1000" />
+                    <ComboBoxItem Content="2 seconds (Default)" Tag="2000" IsSelected="True" />
+                    <ComboBoxItem Content="3 seconds" Tag="3000" />
+                    <ComboBoxItem Content="5 seconds (Low CPU)" Tag="5000" />
+                </ComboBox>
+            </StackPanel>
+        </Border>
+
+        <!-- Right Telemetry Content Area -->
+        <ScrollViewer Grid.Column="1" Padding="18">
+            <StackPanel Spacing="14">
+                <!-- 9.1 CPU Tab -->
+                <StackPanel x:Name="CpuPanel" Spacing="12">
+                    <TextBlock Text="CPU Telemetry" FontSize="19" FontWeight="SemiBold" />
+                    <Border Style="{StaticResource Win9CardStyle}">
+                        <StackPanel Spacing="6">
+                            <TextBlock x:Name="CpuModelText" FontSize="14" FontWeight="SemiBold" />
+                            <TextBlock x:Name="CpuSummaryText" FontSize="12" Foreground="{ThemeResource Win9TextSecondaryBrush}" />
+                            <controls:SparklineChartControl x:Name="CpuChart" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Win9CardStyle}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Per-Core Utilization" Style="{StaticResource Win9SectionTitleStyle}" />
+                            <TextBlock x:Name="PerCoreText" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Win9CardStyle}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Top CPU-Consuming Processes" Style="{StaticResource Win9SectionTitleStyle}" />
+                            <ListView x:Name="TopCpuList" SelectionMode="None" MaxHeight="240">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Padding="2,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="70" />
+                                                <ColumnDefinition Width="80" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding ProcessName}" FontSize="12" />
+                                            <TextBlock Grid.Column="1" Text="{Binding ProcessId}" FontSize="11" Foreground="{ThemeResource Win9TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding CpuPercentDisplay}" FontSize="12" HorizontalAlignment="Right" FontWeight="SemiBold" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 9.2 RAM Tab -->
+                <StackPanel x:Name="RamPanel" Spacing="12" Visibility="Collapsed">
+                    <TextBlock Text="Memory (RAM) Telemetry" FontSize="19" FontWeight="SemiBold" />
+                    <Border Style="{StaticResource Win9CardStyle}">
+                        <StackPanel Spacing="8">
+                            <TextBlock x:Name="RamSummaryText" FontSize="14" FontWeight="SemiBold" />
+                            <ProgressBar x:Name="RamProgress" Minimum="0" Maximum="100" Height="8" />
+                            <controls:SparklineChartControl x:Name="RamChart" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Win9CardStyle}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Top Memory-Consuming Processes" Style="{StaticResource Win9SectionTitleStyle}" />
+                            <ListView x:Name="TopRamList" SelectionMode="None" MaxHeight="280">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Padding="2,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="70" />
+                                                <ColumnDefinition Width="110" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding ProcessName}" FontSize="12" />
+                                            <TextBlock Grid.Column="1" Text="{Binding ProcessId}" FontSize="11" Foreground="{ThemeResource Win9TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding FormattedWorkingSet}" FontSize="12" HorizontalAlignment="Right" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 9.3 Disk Tab -->
+                <StackPanel x:Name="DiskPanel" Spacing="12" Visibility="Collapsed">
+                    <TextBlock Text="Disk &amp; Storage Volumes" FontSize="19" FontWeight="SemiBold" />
+                    <Border Style="{StaticResource Win9CardStyle}">
+                        <TextBlock x:Name="DiskActivityText" FontSize="13" />
+                    </Border>
+                    <ListView x:Name="DiskVolumesList" SelectionMode="None">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Win9CardStyle}" Margin="0,0,0,8">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" FontSize="14" />
+                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding UsedPercent}" Height="8" />
+                                        <TextBlock FontSize="12" Foreground="{ThemeResource Win9TextSecondaryBrush}">
+                                            <Run Text="Format: " /><Run Text="{Binding DriveFormat}" /><Run Text="  |  Used: " /><Run Text="{Binding UsedPercent}" /><Run Text="%" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+
+                <!-- 9.4 GPU Tab -->
+                <StackPanel x:Name="GpuPanel" Spacing="12" Visibility="Collapsed">
+                    <TextBlock Text="GPU Hardware Telemetry" FontSize="19" FontWeight="SemiBold" />
+                    <Border Style="{StaticResource Win9CardStyle}">
+                        <StackPanel Spacing="8">
+                            <TextBlock x:Name="GpuNameText" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock x:Name="GpuDetailsText" FontSize="13" TextWrapping="Wrap" />
+                            <TextBlock x:Name="GpuHonestNoteText" FontSize="11" Foreground="{ThemeResource Win9TextSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 9.5 Process Manager Tab -->
+                <StackPanel x:Name="ProcessesPanel" Spacing="10" Visibility="Collapsed">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ProcessSearchBox" PlaceholderText="Filter processes by name or PID..." TextChanged="OnProcessFilterChanged" />
+                        <Button Grid.Column="1" Content="End Selected Process" Click="OnEndProcessClick" />
+                    </Grid>
+                    <ListView x:Name="ProcessesListView" MaxHeight="440" SelectionMode="Single">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Padding="4,5" ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="70" />
+                                        <ColumnDefinition Width="70" />
+                                        <ColumnDefinition Width="105" />
+                                        <ColumnDefinition Width="95" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding ProcessName}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Text="{Binding ProcessId}" FontSize="11" Foreground="{ThemeResource Win9TextSecondaryBrush}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding CpuPercentDisplay}" FontSize="11" />
+                                    <TextBlock Grid.Column="3" Text="{Binding FormattedWorkingSet}" FontSize="11" />
+                                    <TextBlock Grid.Column="4" Text="{Binding Status}" FontSize="11" Foreground="{ThemeResource Win9TextSecondaryBrush}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+
+                <!-- 9.6 Startup Manager Tab -->
+                <StackPanel x:Name="StartupPanel" Spacing="10" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Refresh Startup Entries" Click="OnRefreshStartupClick" />
+                        <Button Content="Toggle Selected User Entry" Click="OnToggleStartupClick" />
+                    </StackPanel>
+                    <TextBlock Text="Only user-level HKCU startup entries can be toggled safely (with automatic backup). System-wide HKLM entries are displayed read-only." FontSize="11" Foreground="{ThemeResource Win9TextSecondaryBrush}" TextWrapping="Wrap" />
+                    <ListView x:Name="StartupListView" MaxHeight="400" SelectionMode="Single">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Win9CardStyle}" Margin="0,0,0,6" Padding="10">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock Text="{Binding Command}" FontSize="11" Foreground="{ThemeResource Win9TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource Win9AccentBrush}">
+                                            <Run Text="{Binding Location}" /><Run Text="  |  Enabled: " /><Run Text="{Binding IsEnabled}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+
+                <!-- 9.7 Storage Analyzer Tab -->
+                <StackPanel x:Name="StoragePanel" Spacing="10" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Select Folder to Analyze..." Click="OnAnalyzeFolderClick" />
+                        <Button Content="Move Selected File to Recycle Bin" Click="OnDeleteAnalyzedFileClick" />
+                    </StackPanel>
+                    <TextBlock x:Name="StorageStatusText" FontSize="12" Foreground="{ThemeResource Win9TextSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="File Type Distribution" Style="{StaticResource Win9SectionTitleStyle}" />
+                    <ListView x:Name="StorageTypesList" MaxHeight="160" SelectionMode="None">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Padding="2,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="65" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding CategoryName}" FontSize="12" />
+                                    <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Percentage}" VerticalAlignment="Center" Margin="8,0" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Percentage}" FontSize="11" HorizontalAlignment="Right" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock Text="Largest Files" Style="{StaticResource Win9SectionTitleStyle}" />
+                    <ListView x:Name="LargestFilesList" MaxHeight="220" SelectionMode="Single">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Padding="2,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="110" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding FullPath}" FontSize="10" Foreground="{ThemeResource Win9TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding FormattedSize}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+
+                <!-- 9.8 Evidence-Based Recommendations Tab -->
+                <StackPanel x:Name="RecommendationsPanel" Spacing="10" Visibility="Collapsed">
+                    <TextBlock Text="Evidence-Based System Recommendations" FontSize="19" FontWeight="SemiBold" />
+                    <TextBlock Text="Derived strictly from real measured telemetry. No fake optimization scores, no fake RAM cleaners, and no silent Windows service or registry changes." FontSize="12" Foreground="{ThemeResource Win9TextSecondaryBrush}" TextWrapping="Wrap" />
+                    <ListView x:Name="RecommendationsList" SelectionMode="None">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Win9CardStyle}" Margin="0,0,0,8">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{Binding TitleFallback}" FontSize="14" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding DetailMessage}" FontSize="12" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding EvidenceSummary}" FontSize="11" Foreground="{ThemeResource Win9AccentBrush}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

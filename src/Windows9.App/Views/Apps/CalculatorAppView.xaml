@@ -1,0 +1,120 @@
+<UserControl
+    x:Class="Windows9.App.Views.Apps.CalculatorAppView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Padding="12" RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="115" />
+        </Grid.RowDefinitions>
+
+        <!-- Mode Toggle & Memory Strip -->
+        <Grid Grid.Row="0">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <ToggleButton x:Name="ScientificToggle" Content="Scientific" Checked="OnModeChanged" Unchecked="OnModeChanged" />
+                <Button x:Name="AngleUnitBtn" Content="DEG" Click="OnToggleAngleUnit" />
+            </StackPanel>
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="4">
+                <Button Content="MC" Click="OnMemoryClear" Padding="7,4" />
+                <Button Content="MR" Click="OnMemoryRecall" Padding="7,4" />
+                <Button Content="M+" Click="OnMemoryAdd" Padding="7,4" />
+                <Button Content="M-" Click="OnMemorySub" Padding="7,4" />
+                <Button Content="MS" Click="OnMemoryStore" Padding="7,4" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Expression Input & Result Display -->
+        <Border Grid.Row="1" Style="{StaticResource Win9CardStyle}" Padding="10">
+            <StackPanel Spacing="4">
+                <TextBox
+                    x:Name="ExpressionBox"
+                    PlaceholderText="Enter expression (e.g. (12+8)*3)"
+                    KeyDown="OnExpressionKeyDown"
+                    FontFamily="Consolas"
+                    FontSize="15" />
+                <TextBlock x:Name="ResultDisplayText" Text="0" FontSize="28" FontWeight="Bold" HorizontalAlignment="Right" />
+                <TextBlock x:Name="MemoryIndicatorText" FontSize="11" Foreground="{ThemeResource Win9TextSecondaryBrush}" HorizontalAlignment="Right" />
+            </StackPanel>
+        </Border>
+
+        <!-- Scientific Functions Row (Visible in Scientific Mode) -->
+        <Grid x:Name="ScientificPanel" Grid.Row="2" Visibility="Collapsed" ColumnSpacing="4" RowSpacing="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Button Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" Content="sin(" Tag="sin(" Click="OnTokenClick" />
+            <Button Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" Content="cos(" Tag="cos(" Click="OnTokenClick" />
+            <Button Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" Content="tan(" Tag="tan(" Click="OnTokenClick" />
+            <Button Grid.Row="0" Grid.Column="3" HorizontalAlignment="Stretch" Content="ln(" Tag="ln(" Click="OnTokenClick" />
+            <Button Grid.Row="0" Grid.Column="4" HorizontalAlignment="Stretch" Content="log(" Tag="log(" Click="OnTokenClick" />
+            <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" Content="sqrt(" Tag="sqrt(" Click="OnTokenClick" />
+            <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Content="x^y" Tag="^" Click="OnTokenClick" />
+            <Button Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch" Content="n!" Tag="!" Click="OnTokenClick" />
+            <Button Grid.Row="1" Grid.Column="3" HorizontalAlignment="Stretch" Content="π" Tag="pi" Click="OnTokenClick" />
+            <Button Grid.Row="1" Grid.Column="4" HorizontalAlignment="Stretch" Content="e" Tag="e" Click="OnTokenClick" />
+        </Grid>
+
+        <!-- Standard Keypad -->
+        <Grid Grid.Row="3" ColumnSpacing="4" RowSpacing="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" /><RowDefinition Height="*" /><RowDefinition Height="*" /><RowDefinition Height="*" /><RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Button Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="C" Click="OnClearClick" />
+            <Button Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="(" Tag="(" Click="OnTokenClick" />
+            <Button Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content=")" Tag=")" Click="OnTokenClick" />
+            <Button Grid.Row="0" Grid.Column="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="⌫" Click="OnBackspaceClick" />
+
+            <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="7" Tag="7" Click="OnTokenClick" />
+            <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="8" Tag="8" Click="OnTokenClick" />
+            <Button Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="9" Tag="9" Click="OnTokenClick" />
+            <Button Grid.Row="1" Grid.Column="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="÷" Tag="/" Click="OnTokenClick" />
+
+            <Button Grid.Row="2" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="4" Tag="4" Click="OnTokenClick" />
+            <Button Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="5" Tag="5" Click="OnTokenClick" />
+            <Button Grid.Row="2" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="6" Tag="6" Click="OnTokenClick" />
+            <Button Grid.Row="2" Grid.Column="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="×" Tag="*" Click="OnTokenClick" />
+
+            <Button Grid.Row="3" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="1" Tag="1" Click="OnTokenClick" />
+            <Button Grid.Row="3" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="2" Tag="2" Click="OnTokenClick" />
+            <Button Grid.Row="3" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="3" Tag="3" Click="OnTokenClick" />
+            <Button Grid.Row="3" Grid.Column="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="−" Tag="-" Click="OnTokenClick" />
+
+            <Button Grid.Row="4" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="%" Tag="%" Click="OnTokenClick" />
+            <Button Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="0" Tag="0" Click="OnTokenClick" />
+            <Button Grid.Row="4" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="." Tag="." Click="OnTokenClick" />
+            <Button Grid.Row="4" Grid.Column="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="=" Click="OnEvaluateClick" Style="{StaticResource AccentButtonStyle}" />
+        </Grid>
+
+        <!-- History -->
+        <Border Grid.Row="4" Style="{StaticResource Win9CardStyle}" Padding="8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="History" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource Win9TextSecondaryBrush}" />
+                <ListView x:Name="HistoryList" Grid.Row="1" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnHistoryClick">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Expression}" FontSize="11" Foreground="{ThemeResource Win9TextSecondaryBrush}" />
+                                <TextBlock Text="=" FontSize="11" />
+                                <TextBlock Text="{Binding Result}" FontSize="11" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,47 @@
+# Copy this file to `.github/workflows/build-windows.yml` in your GitHub repository
+# (GitHub Web UI -> Add file -> Create new file -> `.github/workflows/build-windows.yml`)
+# to compile Windows 9 Performance Edition 9.0.0 Build 9000 (x64) in the cloud with zero local setup!
+
+name: Build Windows 9 Performance Edition (x64)
+
+on:
+  push:
+    branches:
+      - main
+      - 'arena/**'
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-package:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 LTS SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Ensure Inno Setup 6 is installed
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build, Test, and Package x64 Release (EXE, DLLs, Portable ZIP, Setup EXE)
+        shell: pwsh
+        run: |
+          .\scripts\build-release.ps1
+
+      - name: Upload Installer, Portable ZIP, and Checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: Windows9-Performance-Edition-9.0.0-Build9000-x64
+          path: |
+            releases/Windows9-Performance-Setup-x64.exe
+            releases/Windows9-Performance-Portable-x64.zip
+            releases/SHA256SUMS.txt
+            releases/update-manifest.example.json

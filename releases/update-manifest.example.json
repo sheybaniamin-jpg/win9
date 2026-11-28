@@ -1,0 +1,13 @@
+{
+  "product": "Windows 9 Performance Edition",
+  "version": "9.0.0",
+  "build": 9000,
+  "architecture": "x64",
+  "channel": "stable",
+  "releaseDate": "2026-11-28",
+  "minimumSupportedVersion": "9.0.0",
+  "downloadUrl": "https://releases.example.com/windows9/9.0.0/Windows9-Performance-Portable-x64.zip",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "releaseNotesUrl": "https://releases.example.com/windows9/9.0.0/RELEASE_NOTES_9.0.0.md",
+  "releaseNotesSummary": "Initial production release of Windows 9 Performance Edition 9.0.0 Build 9000 (x64) with native WinUI 3 shell, real File Explorer, Performance Center, SQLite persistence, built-in apps, and SHA-256 verified update engine."
+}

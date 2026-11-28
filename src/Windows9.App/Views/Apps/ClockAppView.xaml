@@ -1,0 +1,95 @@
+<UserControl
+    x:Class="Windows9.App.Views.Apps.ClockAppView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Padding="14" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+            <Button Content="Live Clock" Tag="clock" Click="OnTabClick" />
+            <Button Content="Stopwatch" Tag="stopwatch" Click="OnTabClick" />
+            <Button Content="Timer" Tag="timer" Click="OnTabClick" />
+            <Button Content="Alarms" Tag="alarms" Click="OnTabClick" />
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <!-- Live Clock -->
+            <Border x:Name="ClockPanel" Style="{StaticResource Win9CardStyle}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
+                    <TextBlock x:Name="BigClockText" FontSize="54" FontWeight="Bold" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="GregorianDateText" FontSize="16" HorizontalAlignment="Center" Foreground="{ThemeResource Win9TextSecondaryBrush}" />
+                    <TextBlock x:Name="PersianDateText" FontSize="16" HorizontalAlignment="Center" Foreground="{ThemeResource Win9AccentBrush}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Stopwatch -->
+            <Border x:Name="StopwatchPanel" Style="{StaticResource Win9CardStyle}" Visibility="Collapsed">
+                <Grid RowSpacing="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="StopwatchText" Grid.Row="0" Text="00:00:00.00" FontSize="44" FontFamily="Consolas" HorizontalAlignment="Center" />
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <Button x:Name="BtnSwStartStop" Content="Start" Click="OnStopwatchStartStop" Style="{StaticResource AccentButtonStyle}" />
+                        <Button Content="Lap" Click="OnStopwatchLap" />
+                        <Button Content="Reset" Click="OnStopwatchReset" />
+                    </StackPanel>
+                    <ListView x:Name="LapsList" Grid.Row="2" SelectionMode="None" />
+                </Grid>
+            </Border>
+
+            <!-- Countdown Timer -->
+            <Border x:Name="TimerPanel" Style="{StaticResource Win9CardStyle}" Visibility="Collapsed">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12">
+                    <TextBlock x:Name="TimerDisplayText" Text="00:05:00" FontSize="46" FontFamily="Consolas" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <TextBox x:Name="TimerMinutesBox" Header="Minutes" Text="5" Width="90" />
+                        <TextBox x:Name="TimerSecondsBox" Header="Seconds" Text="0" Width="90" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <Button Content="Start Timer" Click="OnTimerStart" Style="{StaticResource AccentButtonStyle}" />
+                        <Button Content="Pause" Click="OnTimerPause" />
+                        <Button Content="Reset" Click="OnTimerReset" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Alarms (Persisted in SQLite) -->
+            <Border x:Name="AlarmsPanel" Style="{StaticResource Win9CardStyle}" Visibility="Collapsed">
+                <Grid RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="AlarmTimeBox" Header="Time (HH:mm)" Text="08:00" Width="110" />
+                        <TextBox x:Name="AlarmLabelBox" Header="Label" PlaceholderText="Morning alarm..." Width="220" />
+                        <Button Content="Add Alarm" VerticalAlignment="Bottom" Click="OnAddAlarmClick" Style="{StaticResource AccentButtonStyle}" />
+                        <Button Content="Delete Selected" VerticalAlignment="Bottom" Click="OnDeleteAlarmClick" />
+                    </StackPanel>
+                    <ListView x:Name="AlarmsListView" Grid.Row="1" SelectionMode="Single">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Padding="4,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="90" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Time}" FontSize="16" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding IsEnabled}" VerticalAlignment="Center" Foreground="{ThemeResource Win9AccentBrush}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
