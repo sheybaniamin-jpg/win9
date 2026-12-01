@@ -91,10 +91,12 @@ export function MapView({ world, provinces, countries, provinceStates, version }
   const player = world.countries[world.player];
   const playerUnits = player ? Object.values(player.military.units) : [];
 
-  // province graph for march orders, rebuilt when the map data changes
+  // province graph for march orders, rebuilt when the map data changes and
+  // whenever ownership shifts (a graph built at game start would not know
+  // about conquered provinces)
   useEffect(() => {
     graphRef.current = buildProvinceGraph(world.provinces);
-  }, [world]);
+  }, [world, version]);
 
   const orderHere = (targetId: number) => {
     const graph = graphRef.current;

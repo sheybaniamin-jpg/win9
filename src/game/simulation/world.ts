@@ -78,7 +78,7 @@ export function buildWorld(dataset: WorldDataset, seed = 1936, mode: "historical
     }
   }
   for (const [a, b] of DIPLOMATIC_TIES.hostile) {
-    if (world.countries[a] && world.countries[b]) setRelation(world.diplomacy, a, b, -65, 0);
+    if (world.countries[a] && world.countries[b]) setRelation(world.diplomacy, a, b, -80, 0);
   }
   for (const [a, b] of DIPLOMATIC_TIES.friendly) {
     if (world.countries[a] && world.countries[b]) setRelation(world.diplomacy, a, b, 45, 0);

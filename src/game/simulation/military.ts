@@ -9,6 +9,7 @@
 
 import { MOBILISATION, UNIT_BY_ID, type UnitType } from "../data/military";
 import { GOOD_BY_ID } from "../data/goods";
+import { TERRAIN_FA } from "../data/terrain";
 import type { BattleLogEntry, CountryState, ProvinceState, UnitState, WorldState } from "../state/types";
 import { pickName } from "../data/names";
 
@@ -79,6 +80,66 @@ export function raiseUnit(c: CountryState, type: UnitType, province: number): Un
   return unit;
 }
 
+/**
+ * Equipment held by the standing army: how many units of each good the
+ * current order of battle needs for one full set.
+ */
+export function equipmentNeeds(c: CountryState): Record<string, number> {
+  const need: Record<string, number> = {};
+  for (const u of Object.values(c.military.units)) {
+    const t = UNIT_BY_ID[u.type];
+    if (!t) continue;
+    const scale = u.men / Math.max(t.manpower, 1);
+    for (const eq of t.equipment) need[eq.good] = (need[eq.good] ?? 0) + eq.qty * scale;
+  }
+  return need;
+}
+
+/** Fill the initial depots so a country's existing army is actually equipped. */
+export function seedMilitaryStock(c: CountryState) {
+  const need = equipmentNeeds(c);
+  for (const [good, qty] of Object.entries(need)) {
+    const gs = c.economy.goods[good];
+    if (!gs) continue;
+    gs.stock = Math.max(gs.stock, qty);
+  }
+}
+
+/**
+ * Weekly procurement: ammunition, spare parts and vehicles are consumed by the
+ * field army and bought back from the domestic market (or imported at the
+ * world price when there is nothing at home). This is what ties the `arms`
+ * and `vehicles` production chains to the military.
+ */
+export function procureEquipment(c: CountryState, world: WorldState, days: number) {
+  const need = equipmentNeeds(c);
+  for (const [good, required] of Object.entries(need)) {
+    const gs = c.economy.goods[good];
+    if (!gs) continue;
+    // front-line consumption: a standing army burns ammunition, spare parts
+    // and tyres, but a *full* equipment set lasts years — 0.3% a week is the
+    // realistic order of magnitude (double in wartime)
+    const burn = required * 0.003 * (days / 7) * (c.politics.warExhaustion > 0 ? 2 : 1);
+    gs.stock = Math.max(0, gs.stock - burn);
+    gs.consumed += burn;
+
+    // keep a reserve of a third of a full set; buy the shortfall
+    const target = required * 0.3;
+    if (gs.stock >= target) continue;
+    const missing = target - gs.stock;
+    const unitPrice = Math.max(world.worldMarket[good]?.price ?? gs.priceUsd, 1);
+    const affordable = Math.min(missing, (c.economy.treasury * 0.08) / unitPrice);
+    if (affordable <= 0) continue;
+    const cost = affordable * unitPrice;
+    c.economy.treasury -= cost;
+    c.economy.imports += cost;
+    // NOTE: charged straight to the treasury; adding it to `spending.military`
+    // as well would make the weekly budget pay for the same purchase twice.
+    gs.stock += affordable;
+    gs.imported += affordable;
+  }
+}
+
 /** Daily upkeep: money, fuel, ammunition. */
 export function dailyUpkeep(c: CountryState): number {
   let money = 0;
@@ -92,9 +153,12 @@ export function dailyUpkeep(c: CountryState): number {
 }
 
 export function tickUpkeep(c: CountryState, days: number) {
+  // called once a week with days = WEEK, so `upkeep` is already a weekly flow.
+  // The old `* 7` multiplied it again and inflated the military budget line by
+  // a factor of seven, which is why treasuries bled out.
   const upkeep = dailyUpkeep(c) * days;
   c.economy.treasury -= upkeep;
-  c.economy.spending.military = upkeep * 7;
+  c.economy.spending.military = upkeep;
 
   // supply consumption
   for (const u of Object.values(c.military.units)) {
@@ -203,7 +267,8 @@ export function resolveBattles(
       }
       prov.unrest = clamp(prov.unrest + 0.3, 0, 1);
       const cA = world.countries[attacker];
-      const summaryFa = `${cA?.nameFa ?? attacker} استان را بدون مقاومت اشغال کرد.`;
+      const cD = world.countries[defender];
+      const summaryFa = `${cA?.nameFa ?? attacker} یکی از استان‌های ${cD?.nameFa ?? defender} را بدون مقاومت اشغال کرد.`;
       const entry: BattleLogEntry = {
         id: `b-${provId}-${world.day}-occ`,
         day: world.day,
@@ -221,7 +286,6 @@ export function resolveBattles(
         cA.military.battles.unshift(entry);
         if (cA.military.battles.length > 200) cA.military.battles.pop();
       }
-      const cD = world.countries[defender];
       if (cD) cD.military.battles.unshift(entry);
       world.log.unshift({
         id: world.day * 1000 + world.log.length,
@@ -330,8 +394,8 @@ export function resolveBattles(
 
     const summaryFa =
       winner === "attacker"
-        ? `حملهٔ ${cA?.nameFa ?? attacker} به ${prov.terrain} موفق بود؛ تلفات مدافع ${Math.round(lossesD).toLocaleString("fa-IR")}`
-        : `${cD?.nameFa ?? defender} استان را نگه داشت؛ تلفات مهاجم ${Math.round(lossesA).toLocaleString("fa-IR")}`;
+        ? `حملهٔ ${cA?.nameFa ?? attacker} به ${cD?.nameFa ?? defender} در ${TERRAIN_FA[prov.terrain]} موفق بود؛ تلفات مدافع ${Math.round(lossesD).toLocaleString("fa-IR")}`
+        : `${cD?.nameFa ?? defender} در ${TERRAIN_FA[prov.terrain]} خط را نگه داشت؛ تلفات مهاجم ${Math.round(lossesA).toLocaleString("fa-IR")}`;
     results.push({ province: provId, attacker, defender, lossesA, lossesD, winner, summaryFa });
     world.log.unshift({
       id: world.day * 1000 + world.log.length,

@@ -20,6 +20,7 @@ import { COUNTRY_RESOURCES, depositFor } from "../data/resources";
 import { GOVERNMENT_BY_ID, type GovernmentId } from "../data/governments";
 import { NAME_BANKS, PORTFOLIOS, pickName } from "../data/names";
 import { UNIT_BY_ID } from "../data/military";
+import { seedMilitaryStock } from "./military";
 import { BUILDING_BY_ID } from "../data/buildings";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -454,6 +455,9 @@ export function makeCountry(input: FactoryInput): { country: CountryState; provi
 
   country.cultures = country.social.cultures;
   country.military.units = makeInitialUnits(country, pds, rand, militaryQty);
+  // an army that already exists is already equipped: fill the depots so the
+  // first week does not start with every division out of ammunition
+  seedMilitaryStock(country);
   addInitialIndustry(country, provinceStates, rand, mode);
 
   return { country, provinces: provinceStates };

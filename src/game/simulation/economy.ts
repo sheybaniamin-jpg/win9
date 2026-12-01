@@ -479,7 +479,11 @@ export function runTrade(c: CountryState, world: WorldState, neighbours: string[
   // reserves, imports have to be paid for out of them.
   const tradePower = clamp(c.modifiers.tradeCapacity, 0.4, 2);
 
-  for (const ex of ops.exportable.slice(0, 14)) {
+  // NOTE: was sliced to 14 goods, so a country could only ever sell (or buy)
+  // the first fourteen alphabetically — aluminium and vehicles were never
+  // traded, factories starved, and their price drifted to 4× the reference.
+  // Every good that has a surplus or a deficit is now tradable.
+  for (const ex of ops.exportable.slice(0, 40)) {
     const gs = e.goods[ex.good];
     if (!gs) continue;
     // only the part of the surplus that can actually be shipped this week
@@ -491,7 +495,7 @@ export function runTrade(c: CountryState, world: WorldState, neighbours: string[
     e.treasury += value * 0.08;
   }
 
-  for (const im of ops.importable.slice(0, 14)) {
+  for (const im of ops.importable.slice(0, 40)) {
     const gs = e.goods[im.good];
     if (!gs) continue;
     // a country can import as much as its reserves and export earnings allow

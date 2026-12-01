@@ -12,11 +12,12 @@ import { tickEconomy, haversine } from "../simulation/economy";
 import { updateWorldMarket, resetWeeklyFlows } from "../simulation/market";
 import { tickPolitics } from "../simulation/politics";
 import { tickResearch } from "../simulation/research";
-import { resolveBattles, tickMovement, tickUpkeep, computeAirSuperiority } from "../simulation/military";
+import { resolveBattles, tickMovement, tickUpkeep, procureEquipment, computeAirSuperiority } from "../simulation/military";
 import { tickDiplomacy, atWar } from "../simulation/diplomacy";
 import { runAI } from "../ai/ai";
 import { fireEvents } from "../simulation/events";
 import { tickConstruction } from "../simulation/construction";
+import { buildProvinceGraph, findRoute, type ProvinceGraph } from "../simulation/orders";
 import { GOODS } from "../data/goods";
 
 const WEEK = 7;
@@ -37,6 +38,8 @@ export class GameEngine {
   private lastTime = 0;
   /** the world must have run one full economy week before the UI shows output */
   private economyStarted = false;
+  private graph: ProvinceGraph | null = null;
+  private graphDay = -1;
 
   constructor(world: WorldState, opts: EngineOptions = {}) {
     this.world = world;
@@ -72,6 +75,11 @@ export class GameEngine {
     this.running = false;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+  }
+
+  /** call after conquest so borders/adjacency are recomputed */
+  invalidateGraph() {
+    this.graphDay = -1;
   }
 
   setWorld(world: WorldState) {
@@ -128,7 +136,10 @@ export class GameEngine {
         resetWeeklyFlows(c);
         tickEconomy(c, provinces, w, w.day, this.neighbours(c.iso3), dist);
       }
-      if (w.day % WEEK === 3) tickUpkeep(c, WEEK);
+      if (w.day % WEEK === 3) {
+        tickUpkeep(c, WEEK);
+        procureEquipment(c, w, WEEK);
+      }
       const finished = tickConstruction(c, 1);
       for (const def of finished) {
         w.log.unshift({
@@ -143,7 +154,9 @@ export class GameEngine {
       if (w.day % MONTH === 0) {
         const war = this.countryAtWar(c.iso3);
         tickPolitics(c, provinces, w, war);
-        runAI(w, c, this.provinceMap);
+        runAI(w, c, this.provinceMap, this.neighbours(c.iso3), (from, to) =>
+          findRoute(this.provinceGraph(), from, to, true),
+        );
       }
     }
 
@@ -188,13 +201,38 @@ export class GameEngine {
     return out;
   }
 
+  /**
+   * Neighbouring countries. The province adjacency graph knows real land
+   * borders; the old version compared a province's owner to itself and
+   * therefore returned an empty list for everyone — which is why no AI ever
+   * declared war.
+   */
   neighbours(iso: string): string[] {
     const c = this.world.countries[iso];
     if (!c) return [];
-    return c.provinces
-      .map((id) => this.provinceMap.get(id))
-      .flatMap((p) => (p ? [p.owner] : []))
-      .filter((x, i, arr) => x !== iso && arr.indexOf(x) === i);
+    this.ensureGraph();
+    const out = new Set<string>();
+    for (const id of c.provinces) {
+      for (const n of this.graph!.adjacency.get(id) ?? []) {
+        const owner = this.graph!.owner.get(n);
+        if (owner && owner !== iso) out.add(owner);
+      }
+    }
+    for (const b of c.borders) if (this.world.countries[b]) out.add(b);
+    return [...out];
+  }
+
+  private ensureGraph() {
+    if (!this.graph || this.graphDay !== this.world.provinces.length) {
+      this.graph = buildProvinceGraph(this.world.provinces);
+      this.graphDay = this.world.provinces.length;
+    }
+  }
+
+  /** Shared adjacency graph (also used by the map for march orders). */
+  provinceGraph(): ProvinceGraph {
+    this.ensureGraph();
+    return this.graph!;
   }
 
   /** Average distance from a country to its trade partners (for freight). */

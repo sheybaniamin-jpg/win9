@@ -15,6 +15,7 @@ import { UNIT_BY_ID } from "../data/military";
 import { BUILDING_BY_ID } from "../data/buildings";
 import { useUI } from "../state/store";
 import { useT, dateLabel, num } from "../i18n";
+import { compressToUTF16, decompressFromUTF16 } from "lz-string";
 import { MapView } from "./MapView";
 import { TopBar } from "./TopBar";
 import { EconomyPanel } from "./panels/EconomyPanel";
@@ -355,7 +356,10 @@ export const SAVE_PREFIX = "kingdoms.save.";
 
 export function saveGame(world: WorldState, slot: string) {
   try {
-    const payload = JSON.stringify(world);
+    // A full world is ~15 MB of JSON — far beyond the usual 5 MB localStorage
+    // quota. It is stored LZ-compressed (UTF-16, so any JSON survives intact)
+    // which brings a save down to roughly a tenth of its raw size.
+    const payload = compressToUTF16(JSON.stringify(world));
     localStorage.setItem(SAVE_PREFIX + slot, payload);
     localStorage.setItem(
       SAVE_PREFIX + slot + ".meta",
@@ -371,7 +375,10 @@ export function loadGame(slot: string): WorldState | null {
   try {
     const raw = localStorage.getItem(SAVE_PREFIX + slot);
     if (!raw) return null;
-    const world = JSON.parse(raw) as WorldState;
+    // saves written by older builds were plain JSON
+    const json = raw.startsWith("{") ? raw : decompressFromUTF16(raw);
+    if (!json) return null;
+    const world = JSON.parse(json) as WorldState;
     // repair derived state so old saves keep working (bug #5 guard)
     for (const c of Object.values(world.countries)) {
       rebuildModifiers(c);

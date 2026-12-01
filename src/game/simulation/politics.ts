@@ -88,8 +88,15 @@ export function tickPolitics(c: CountryState, provinces: ProvinceState[], world:
     }
   }
 
-  // ---- war exhaustion decays in peace
-  if (p.warExhaustion > 0 && !atWar) p.warExhaustion = clamp(p.warExhaustion - 0.03, 0, 1);
+  // ---- war exhaustion: grows while the war lasts, decays in peace.
+  // NOTE: it used to *only* decay, so no war could ever end from fatigue —
+  // an AI defender would sit at 0 exhaustion for years with a −100 war score.
+  if (atWar) {
+    const drag = clamp(e.inflation * 0.6 + p.unrest * 0.5, 0, 0.6);
+    p.warExhaustion = clamp(p.warExhaustion + 0.02 + drag * 0.02, 0, 1);
+  } else if (p.warExhaustion > 0) {
+    p.warExhaustion = clamp(p.warExhaustion - 0.03, 0, 1);
+  }
 }
 
 export function runElection(c: CountryState) {

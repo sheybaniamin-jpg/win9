@@ -3,6 +3,7 @@
  */
 
 import { CULTURE_BY_ID } from "../data/cultures";
+import { DIPLOMATIC_TIES } from "../data/ties";
 import type { CountryState, DiplomaticState, RelationLevel, WarState, WorldState } from "../state/types";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -15,6 +16,8 @@ export function levelFor(value: number): RelationLevel {
   if (value < 80) return "friendly";
   return "allied";
 }
+
+const RIVALRY = new Set(DIPLOMATIC_TIES.hostile.map(([a, b]) => [a, b].sort().join("|")));
 
 export function relationKey(a: string, b: string) {
   return [a, b].sort().join("|");
@@ -65,9 +68,17 @@ export function tickDiplomacy(world: WorldState, days: number) {
           ? -6
           : 0;
 
-      const target = affinity + tradeBonus + embargoPenalty + borderTension + govMalus + world.diplomacy.tension * -8;
-      const drift = (target - rel.value) * 0.004 * days;
-      setRelation(d, a.iso3, b.iso3, rel.value + drift, world.day);
+      // rivalries matter: without this every pair drifts back to "neutral"
+      // within a few months and no AI ever declares war. Pairs that start
+      // hostile (real-world rivalries) keep a grudge floor and drift slowly;
+      // the rest converge on their affinity target as before.
+      const rivalry = RIVALRY.has(key);
+      const base = affinity + tradeBonus + embargoPenalty + borderTension + govMalus + world.diplomacy.tension * -8;
+      const target = rivalry ? Math.min(base, -62) : base;
+      const rate = rivalry ? 0.0015 : 0.004;
+      const drift = (target - rel.value) * rate * days;
+      const next = rel.value + drift;
+      setRelation(d, a.iso3, b.iso3, next, world.day);
     }
   }
 

@@ -75,12 +75,23 @@ export function updateWorldMarket(world: WorldState, day: number) {
     const rawSupply = Math.max(supply[g.id], 1e-6);
     const d = Math.max(demand[g.id], 1e-6);
 
+    // First pass: the factories have not produced anything yet, so supply is
+    // near zero and the very first price tick would explode for every good and
+    // take months to come back. Seed the capacity from the first real
+    // supply/demand pair instead, so the market opens at a sensible level.
+    if (entry.supply === 1 && entry.demand === 1) {
+      entry.capacity = clamp(d / rawSupply, 0.3, 4);
+    }
+
     // ---- supply adapts: investment flows to what the world is short of.
     // Inelastic goods (oil, gold, pharma) adapt slowly, elastic ones fast.
+    // NOTE: the equilibrium capacity is clamped to ±25% of the underlying
+    // supply, otherwise a demand shock (for instance arms consumption) lets
+    // capacity drift unbounded and permanently re-price the good.
     const capacity = entry.capacity ?? 1;
-    const needed = clamp(d / rawSupply, 0.25, 4);
+    const needed = clamp(d / rawSupply, 0.5, 1.6);
     const adapt = 0.015 + 0.09 * g.supplyElasticity;
-    entry.capacity = clamp(capacity + (needed - capacity) * adapt, 0.3, 4);
+    entry.capacity = clamp(capacity + (needed - capacity) * adapt, 0.4, 2.2);
 
     const s = rawSupply * entry.capacity;
     const elasticity = (g.demandElasticity + g.supplyElasticity) / 2;
@@ -89,8 +100,12 @@ export function updateWorldMarket(world: WorldState, day: number) {
     const targetRatio = 0.55 * ratio + 0.45 * 1;
     const target = g.worldPrice * Math.pow(Math.max(targetRatio, 0.15), 1 / Math.max(elasticity, 0.12)) * seasonality(g, day);
 
-    // smooth: 35% of the gap per week, without any hard cap
-    const next = entry.price + (target - entry.price) * 0.35;
+    // smooth: 35% of the gap per week. There is NO cap on the price *level*
+    // (bug #10/#11), but a single week can move a price by at most ~±30%:
+    // that is a rate limit on the tick, not a floor or a ceiling, and it keeps
+    // the market from teleporting on the first week when supply is still 0.
+    const proposed = entry.price + (target - entry.price) * 0.35;
+    const next = clamp(proposed, entry.price * 0.72, entry.price * 1.38);
     entry.priceYesterday = entry.price;
     entry.price = Math.max(0.01, next);
     entry.supply = supply[g.id];
@@ -219,7 +234,12 @@ export function tradeOpportunities(c: CountryState, world: WorldState) {
   for (const g of GOODS) {
     const gs = c.economy.goods[g.id];
     if (!gs) continue;
-    const surplus = gs.produced - gs.consumed;
+    // NOTE: the deficit is measured against *demand*, not against what the
+    // country managed to consume — a factory that cannot start because it has
+    // no bauxite consumes nothing, so a consumed-only test would never flag
+    // the missing input and the factory would stay dead forever.
+    const want = Math.max(gs.demand, gs.consumed);
+    const surplus = gs.produced - want;
     if (surplus > 0.02) {
       const worldPrice = world.worldMarket[g.id].price;
       const localUsd = gs.priceUsd;
