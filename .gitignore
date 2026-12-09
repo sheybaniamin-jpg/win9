@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.playwright/
+playwright-report/
+test-results/
+*.log
+.DS_Store
+.env*
+!.env.example
+
+# Local browser-test tooling and captures
+.arena/
+
+# Downloadable release archives
+/downloads/
