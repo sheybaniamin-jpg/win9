@@ -6,7 +6,13 @@ async function readSave(page,id='autosave') {
     const open=indexedDB.open('angel-cs2-manager',1);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction('saves','readonly'),get=tx.objectStore('saves').get(id);get.onsuccess=()=>resolve(get.result?.data);get.onerror=()=>reject(get.error);tx.oncomplete=()=>db.close();};
   }),id);
 }
-async function boot(page){await page.goto('/');await expect(page.locator('.next-match-hero')).toBeVisible();}
+async function boot(page){
+  await page.goto('/');await expect(page.locator('[data-start-screen]')).toBeVisible();
+  await action(page,'new-career');await page.locator('#new-career-form [name="manager"]').fill('Alex Carter');
+  await page.locator('.career-mode-picker label:has(input[value="founder"])').click();
+  await page.locator('#new-career-form button[type="submit"]').click();
+  await expect(page.locator('.next-match-hero')).toBeVisible();await expect.poll(async()=>!!await readSave(page)).toBe(true);
+}
 async function go(page,route){await page.goto('/#/'+route);await expect(page.locator('#app')).toHaveAttribute('data-route',route);}
 async function action(page,name,id){await page.locator(`[data-action="${name}"]${id?`[data-id="${id}"]`:''}`).first().click();}
 
@@ -39,23 +45,24 @@ test('salary negotiation, lineup selection, training, sponsors and save slots ar
 });
 
 test('3D match events, ten GLB operators, cameras, replay controls and result persistence',async({page})=>{
-  const errors=[];page.on('pageerror',error=>errors.push(error.message));await boot(page);await action(page,'match-prep');await action(page,'launch-match');
+  test.setTimeout(150000);const errors=[];page.on('pageerror',error=>errors.push(error.message));await boot(page);await action(page,'match-prep');await action(page,'launch-match');
   await expect(page.locator('#match-canvas')).toHaveAttribute('data-status','ready',{timeout:60000});
-  await expect(page.locator('#match-canvas')).toHaveAttribute('data-renderer','webgl');await expect(page.locator('#match-canvas')).toHaveAttribute('data-players','10');
+  await expect(page.locator('#match-canvas')).toHaveAttribute('data-renderer','webgl');await expect(page.locator('#match-canvas')).toHaveAttribute('data-textures','18');await expect(page.locator('#match-canvas')).toHaveAttribute('data-texture-errors','0');await expect(page.locator('#match-canvas')).toHaveAttribute('data-operator','textured-uv-glb');await expect(page.locator('#match-canvas')).toHaveAttribute('data-camera','broadcast');await expect(page.locator('#match-canvas')).toHaveAttribute('data-players','10');
   await action(page,'spec-play');await expect(page.locator('[data-action="spec-play"]')).toHaveAttribute('aria-label','Resume playback');
   await page.locator('#match-timeline').fill('28');await page.locator('#match-timeline').dispatchEvent('input');await expect(page.locator('#playback-elapsed')).toHaveText('00:28');
   await expect(page.locator('#event-history')).not.toContainText('Waiting');
-  for(const camera of ['free','follow','first-person','cinematic','tactical']){await action(page,'spec-camera',camera);await expect(page.locator(`[data-action="spec-camera"][data-id="${camera}"]`)).toHaveClass('active');}
+  for(const camera of ['free','follow','first-person','cinematic','tactical','broadcast']){await action(page,'spec-camera',camera);await expect(page.locator(`[data-action="spec-camera"][data-id="${camera}"]`)).toHaveClass('active');}
   await page.locator('#playback-speed').selectOption('8');await action(page,'spec-round','4');await expect(page.locator('#round-counter')).toContainText('ROUND 5');
   await action(page,'toggle-scoreboard');await expect(page.locator('#scoreboard-overlay')).toBeVisible();expect(await page.locator('[data-scoreboard-actor]').count()).toBe(10);await action(page,'toggle-scoreboard');
   await action(page,'finish-match');await action(page,'confirm-finish');await expect(page.locator('.report-hero')).toBeVisible();expect(await page.locator('.statistics-table tbody tr').count()).toBe(10);
-  const completed=await readSave(page);expect(completed.pendingMatch).toBe(null);expect(completed.replays.length).toBe(1);expect(completed.careerResults.length).toBe(3);
+  const completed=await readSave(page);expect(completed.pendingMatch).toBe(null);expect(completed.replays.length).toBe(1);expect(completed.careerResults.length).toBe(1);
   await page.reload();await expect(page.locator('.report-hero')).toBeVisible();await action(page,'replay');await expect(page.locator('#match-canvas')).toHaveAttribute('data-players','10',{timeout:60000});
   expect(errors).toEqual([]);
 });
 
 test('new organization creation keeps a loadable recovery checkpoint',async({page})=>{
   await boot(page);await action(page,'main-menu');await action(page,'new-career');
+  await page.locator('#new-career-form [name="manager"]').fill('Alex Carter');await page.locator('.career-mode-picker label:has(input[value="founder"])').click();
   await page.locator('#new-career-form [name="name"]').fill('Limburg Angels');await page.locator('#new-career-form [name="tag"]').fill('LAG');await page.locator('#new-career-form button[type="submit"]').click();
   await expect(page.locator('.workspace-card strong')).toHaveText('Limburg Angels');await expect.poll(async()=>(await readSave(page)).teams[0].name).toBe('Limburg Angels');expect((await readSave(page,'recovery')).teams[0].name).toBe('Angel Esports');
   await action(page,'save-menu');await expect(page.locator('.save-slot')).toHaveCount(5);await action(page,'load-slot','recovery');await action(page,'confirm-load');await expect(page.locator('.workspace-card strong')).toHaveText('Angel Esports');
@@ -120,4 +127,24 @@ test('identity, renewals, tactical instructions and JSON backups round-trip thro
   await (await invalidChooser).setFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{"version":999}')});
   await expect(page.locator('.toast.error').last()).toContainText('Cannot import career');
   expect((await readSave(page)).teams[0].name).toBe('Angel Protocol');expect(errors).toEqual([]);
+});
+
+
+test('first launch has no demo save; a real-club career begins with zero played matches',async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');
+  await expect(page.locator('[data-start-screen]')).toBeVisible();expect(await readSave(page)).toBeUndefined();
+  await action(page,'new-career');await expect(page.locator('[name="mode"][value="club"]')).toBeChecked();
+  await page.locator('[name="manager"]').fill('Day One Manager');
+  await page.locator('[name="teamId"]').selectOption('real-natus-vincere');await expect(page.locator('#setup-club-preview')).toContainText('Aleksib');
+  await page.locator('[name="teamId"]').selectOption('real-vitality');await expect(page.locator('#setup-club-preview')).toContainText('ZywOo');
+  await page.locator('#new-career-form button[type="submit"]').click();await expect(page.locator('h1')).toHaveText('Your first day, Manager.');
+  await expect.poll(async()=>(await readSave(page))?.teams[0].name).toBe('Team Vitality');
+  const g=await readSave(page);expect(g.day).toBe(0);expect(g.startDate).toBe('2026-12-09');expect(g.careerResults).toEqual([]);expect(g.results).toEqual([]);expect(g.replays).toEqual([]);expect(g.teams[0].form).toEqual([]);expect(g.players.every(p=>p.stats.rounds===0)).toBe(true);
+  expect(g.teams[0].lineup.map(id=>g.players.find(p=>p.id===id).handle)).toEqual(['apEX','ZywOo','flameZ','mezii','ropz']);
+  await go(page,'database');await expect(page.locator('[data-filter="origin"]')).toHaveValue('real');
+  await page.locator('#player-query').fill('ZywOo');await expect(page.locator('.data-table')).toContainText('REAL PRO');
+  await action(page,'player','pro-zywoo');await expect(page.locator('.profile-provenance')).toContainText('Skinory');await expect(page.locator('.profile-identity')).toContainText('Mathieu Herbaut');await page.keyboard.press('Escape');
+  await page.locator('[data-filter="origin"]').selectOption('generated');await page.locator('#player-query').fill('');await expect(page.locator('.data-table')).toContainText('GENERATED');
+  await action(page,'database-info');await expect(page.locator('.modal')).toContainText('not a live service');await page.keyboard.press('Escape');
+  await page.goto('/');await expect(page.locator('[data-action="continue-saved"]')).toBeVisible();await action(page,'continue-saved');await expect(page.locator('.workspace-card strong')).toHaveText('Team Vitality');expect(errors).toEqual([]);
 });

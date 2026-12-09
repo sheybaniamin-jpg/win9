@@ -83,3 +83,17 @@ test('grenade effects begin at the recorded arrival time, not at launch',()=>{
   }
   assert.ok(arrivals>0);
 });
+
+
+test('CT defenders actually leave spawn: defensive hold timers are initialized',()=>{
+  const map=simulateMap({home:world.teams[0],away:world.teams[1],players:world.players,seed:31,tacticsHome:{attack:'slow'},tacticsAway:{attack:'slow'}});
+  const round=map.rounds[0],start=round.frames[0],early=round.frames.find(f=>f.t===5);
+  const defenders=round.equipment.map((gear,i)=>gear.side==='CT'?i:-1).filter(i=>i>=0);
+  for(const i of defenders)assert.ok(Math.hypot(early.p[i][0]-start.p[i][0],early.p[i][1]-start.p[i][1])>2,`defender ${i} stayed frozen at spawn`);
+});
+test('recorded movement separates living operators instead of stacking their models',()=>{
+  const map=simulateMap({home:world.teams[0],away:world.teams[1],players:world.players,seed:31});
+  for(const round of map.rounds.slice(0,3))for(const frame of round.frames.filter(f=>f.t>2))for(let i=0;i<10;i++)for(let j=i+1;j<10;j++){
+    const a=frame.p[i],b=frame.p[j];if(a[2]>0&&b[2]>0)assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])>.45,`overlapping operators ${i}, ${j} at ${frame.t}`);
+  }
+});

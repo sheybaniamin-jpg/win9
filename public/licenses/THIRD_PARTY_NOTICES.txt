@@ -251,3 +251,15 @@ Vite (MIT), @playwright/test / Playwright (Apache-2.0), and fake-indexeddb (Apac
 ## Trademarks
 
 Counter-Strike and CS2 belong to their respective owners. This project is independent, unofficial, and not affiliated with or endorsed by Valve. Weapon names are textual references; no proprietary models or sounds are included.
+
+
+## Skinory compiled Counter-Strike rosters — CC BY-SA 4.0
+
+`src/data/real-rosters.js` adapts a 32-club / 160-player subset of the roster compilation at https://skinory.io/en/pro-teams-cs2, observed 9 December 2026. Credit: **Skinory** (linked). Adaptation by ANGEL CS2 MANAGER contributors, 2026. Roster data and data adaptations remain **CC BY-SA 4.0**, not MIT.
+
+Changes: curated subset, normalized names/regions, stable identifiers, selected factual biographies, modeled role assignments and integration metadata. The complete attribution, source pages, observation dates, known discrepancy and factual/modeled distinction are in `DATABASE.md` (also `licenses/DATABASE.txt` in the production app).
+
+License: https://creativecommons.org/licenses/by-sa/4.0/
+Full local legal text: `public/licenses/CC-BY-SA-4.0.txt` / `licenses/CC-BY-SA-4.0.txt`.
+
+No player photos, official club logos, team-page prose, skins, stickers or proprietary game assets are included. Real identities and club names do not imply endorsement or a grant of trademark/personality rights.

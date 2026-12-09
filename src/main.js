@@ -21,6 +21,7 @@ import { competitionsPage, rankingsPage, calendarPage, matchCenterPage, statisti
 import { spectatorPage, updateSpectatorHUD, spectatorHelp } from './ui/spectator.js';
 import { settingsPage } from './ui/settings.js';
 import * as dialogs from './ui/dialogs.js';
+import { startScreen, careerSetup, clubPreview, databaseInfo } from './ui/start.js';
 import { drawTacticalMap } from './ui/tactical-map.js';
 import { Spectator } from './spectator/viewer.js';
 import { hydrateIcons } from './ui/icons.js';
@@ -28,10 +29,10 @@ import { e, icon, crest, money, date, button } from './ui/helpers.js';
 
 const app=document.getElementById('app'),modalRoot=document.getElementById('modal-root');
 let game,viewer,busy=false,dirty=false,saveQueue=Promise.resolve(),lastFocus=null,settings=loadSettings();
-const ui={teamTab:'squad',playerFilter:{},playerPage:0,competitionFilter:'all',rankingTab:'teams',calendarOffset:0,reportId:null,replayId:null,modal:null};
+const ui={start:false,saves:[],teamTab:'squad',playerFilter:{},playerPage:0,competitionFilter:'all',rankingTab:'teams',calendarOffset:0,reportId:null,replayId:null,modal:null};
 setLocale(settings.language);document.documentElement.classList.toggle('reduced-motion',settings.reduceMotion);
 const route=()=>location.hash.replace(/^#\/?/,'').split('?')[0]||'dashboard';
-function navigate(to){closeModal();if(route()===to)render();else location.hash=`/${to}`;}
+function navigate(to){ui.start=false;closeModal();if(route()===to)render();else location.hash=`/${to}`;}
 function toast(message,type='success') {
   const el=document.createElement('div');el.className=`toast ${type}`;el.setAttribute('role',type==='error'?'alert':'status');el.innerHTML=`${icon(type==='error'?'circle-alert':'circle-check')}<span>${e(message)}</span><button aria-label="Dismiss notification">×</button>`;el.querySelector('button').onclick=()=>el.remove();document.getElementById('toast-root').append(el);hydrateIcons(el);setTimeout(()=>el.remove(),5500);
 }
@@ -51,7 +52,7 @@ function openModal(content,{wide=false,compact=false,type=null,id=null}={}) {
 }
 function closeModal(){modalRoot.innerHTML='';app.inert=false;document.body.classList.remove('modal-open');ui.modal=null;if(lastFocus?.isConnected)lastFocus.focus();}
 function render({preserveFocus=false}={}) {
-  if(!game)return;
+  if(!game||ui.start){app.innerHTML=startScreen(game,ui.saves);app.dataset.route='start';hydrateIcons(app);return;}
   const active=preserveFocus?document.activeElement:null,focusId=active?.id,selection=active?.selectionStart,scroll=window.scrollY;
   if(viewer){viewer.dispose();viewer=null;}
   const pages={dashboard:()=>dashboard(game),team:()=>teamPage(game,ui),transfers:()=>marketPage(game,ui),database:()=>marketPage(game,ui,true),academy:()=>academyPage(game),scouting:()=>scoutingPage(game),organization:()=>organizationPage(game),training:()=>trainingPage(game),facilities:()=>facilitiesPage(game),staff:()=>staffPage(game,ui),sponsors:()=>sponsorsPage(game),finances:()=>financesPage(game,ui),competitions:()=>competitionsPage(game,ui),rankings:()=>rankingsPage(game,ui),calendar:()=>calendarPage(game,ui),'match-center':()=>matchCenterPage(game),statistics:()=>statisticsPage(game),report:()=>reportPage(game,ui),news:()=>newsPage(game,ui),history:()=>historyPage(game),settings:()=>settingsPage(settings)};
@@ -107,14 +108,16 @@ function downloadFile(content,name,type){const blob=new Blob([content],{type}),u
 const handlers={
   'close-modal':()=>closeModal(),
   'main-menu':()=>openModal(dialogs.menuDialog(game),{type:'Main menu',compact:true}),
-  'new-career':()=>openModal(dialogs.newCareerDialog(),{type:'New career'}),
+  'new-career':()=>openModal(careerSetup(),{type:'New career',wide:true}),
+  'continue-saved':()=>{ui.start=false;navigate(game?.pendingMatch?'spectator':'dashboard');},
+  'database-info':()=>openModal(databaseInfo(),{type:'Database sources',wide:true}),
   'save-menu':()=>openSaves(),
   'credits':()=>openModal(dialogs.creditsDialog(),{type:'Credits and licenses'}),
   'view-settings':()=>navigate('settings'),
   'view-transfers':()=>navigate('transfers'),
   'view-competitions':()=>navigate('competitions'),
   'toggle-sidebar':()=>document.querySelector('.app-shell').classList.toggle('sidebar-collapsed'),
-  'search':()=>openModal(dialogs.searchDialog(game),{type:'Quick search'}),
+  'search':()=>game&&!ui.start&&openModal(dialogs.searchDialog(game),{type:'Quick search'}),
   'notifications':()=>navigate('news'),
   'command-navigate':id=>navigate(id),
   'player':id=>openModal(playerDialog(game,id),{type:'Player profile',id,wide:true}),
@@ -158,11 +161,11 @@ const handlers={
   'news-filter':id=>{ui.newsFilter=id;render();},
   'save-slot':async id=>{await saveCareer(game,id,userTeam(game).name);await openSaves();toast('Career saved to '+id.replace('-',' ')+'.');},
   'load-slot':id=>openModal(dialogs.confirmDialog('Load this career?','Your current career will be preserved in the rolling recovery slot before the selected save replaces the autosave.','confirm-load',id,'Load career'),{type:'Load career'}),
-  'confirm-load':async id=>{await withBusy('Loading your career…',async()=>{const loaded=await loadCareer(id);if(!loaded)throw new Error('That save no longer exists.');await saveCareer(game,'recovery','Recovery — '+userTeam(game).name);game=loaded;ui.replayId=null;closeModal();navigate('dashboard');await persistNow();toast('Career loaded. Welcome back.');});},
+  'confirm-load':async id=>{await withBusy('Loading your career…',async()=>{const loaded=await loadCareer(id);if(!loaded)throw new Error('That save no longer exists.');if(game)await saveCareer(game,'recovery','Recovery — '+userTeam(game).name);game=loaded;ui.replayId=null;closeModal();navigate('dashboard');await persistNow();toast('Career loaded. Welcome back.');});},
   'delete-save-confirm':id=>openModal(dialogs.confirmDialog('Delete this save slot?','This permanently deletes the selected manual save. Your active career and autosave are not affected.','delete-save',id,'Delete save'),{type:'Delete save'}),
   'delete-save':async id=>{await deleteSave(id);await openSaves();toast('Save slot deleted.');},
   'export-save':()=>{exportCareer(game);toast('Career backup exported. Keep it somewhere safe.');},
-  'import-save':()=>{const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{const file=input.files[0];if(!file)return;if(file.size>40*1024*1024)throw new Error('Career files must be smaller than 40 MB.');const data=validateCareer(JSON.parse(await file.text()));await saveCareer(game,'recovery','Recovery — '+userTeam(game).name);game=data;closeModal();ui.replayId=null;navigate('dashboard');await persistNow();toast('Career backup imported.');}catch(error){toast('Cannot import career: '+error.message,'error');}};input.click();},
+  'import-save':()=>{const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{const file=input.files[0];if(!file)return;if(file.size>40*1024*1024)throw new Error('Career files must be smaller than 40 MB.');const data=validateCareer(JSON.parse(await file.text()));if(game)await saveCareer(game,'recovery','Recovery — '+userTeam(game).name);game=data;closeModal();ui.replayId=null;navigate('dashboard');await persistNow();toast('Career backup imported.');}catch(error){toast('Cannot import career: '+error.message,'error');}};input.click();},
   'export-ledger':()=>{const quote=value=>'"'+String(value).replace(/"/g,'""')+'"';const rows=[['Date','Category','Description','Amount EUR','Balance EUR'],...game.ledger.map(l=>[date(game,l.day,{year:'numeric'}),l.category,/^[=+@-]/.test(l.description)?"'"+l.description:l.description,l.amount,l.balance])];downloadFile(rows.map(r=>r.map(quote).join(',')).join('\r\n'),'angel-financial-ledger.csv','text/csv;charset=utf-8');toast('Financial ledger exported.');},
   'spec-play':()=>viewer?.toggle(),
   'spec-camera':id=>viewer?.setCamera(id),
@@ -198,9 +201,9 @@ document.addEventListener('submit',async event=>{
   if(forms[formId]){await decision(forms[formId],({'sign-form':'Contract accepted. Your new player joins the first-team bench.','training-form':'Training program updated. Continue to the next day to develop your players.','tactics-form':'Playbook saved. Your instructions will shape the next series.'}[formId])||'Your decision has been saved.');return;}
   if(formId==='new-career-form') {
     await withBusy('Building your competitive world…',async()=>{
-      if(String(data.name).trim().length<3)throw new Error('Give your organization a name of at least three characters.');
-      await saveCareer(game,'recovery','Recovery — '+userTeam(game).name);
-      game=createCareer({...data,crest:Number(data.crest),tag:data.tag.toUpperCase(),seed:Date.now()>>>0});ui.replayId=null;closeModal();navigate('dashboard');await persistNow();toast('Welcome to '+userTeam(game).name+'. Your career starts now.');
+      if(data.mode==='founder'&&String(data.name).trim().length<3)throw new Error('Give your organization a name of at least three characters.');
+      if(game)await saveCareer(game,'recovery','Recovery — '+userTeam(game).name);
+      game=createCareer({...data,crest:Number(data.crest),tag:data.tag?.toUpperCase(),seed:Date.now()>>>0});ui.replayId=null;closeModal();navigate('dashboard');await persistNow();toast('Welcome to '+userTeam(game).name+'. Your career starts now.');
     });return;
   }
   if(formId==='scrim-form') {
@@ -222,10 +225,17 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('change',event=>{
   const target=event.target;
-  if(target.dataset.filter){ui.playerFilter[target.dataset.filter]=target.value;ui.playerPage=0;render({preserveFocus:true});}
+  if(target.dataset.filter&&target.dataset.filter!=='query'){ui.playerFilter[target.dataset.filter]=target.value;ui.playerPage=0;render({preserveFocus:true});}
   if(target.hasAttribute('data-staff-filter')){ui.staffRole=target.value;render();}
   if(target.hasAttribute('data-finance-filter')){ui.financeCategory=target.value;render();}
   if(target.id==='playback-speed')viewer?.setSpeed(target.value);
+  if(target.name==='mode'&&target.closest('#new-career-form')){
+    const form=target.form,founder=target.value==='founder';
+    form.querySelector('[data-setup-club]').hidden=founder;form.querySelector('[data-setup-founder]').hidden=!founder;
+    for(const el of form.querySelectorAll('[name="name"],[name="tag"]'))el.required=founder;
+    for(const label of form.querySelectorAll('.career-mode-picker label'))label.classList.toggle('selected',label.querySelector('input').checked);
+  }
+  if(target.name==='teamId'&&target.closest('#new-career-form')){document.getElementById('setup-club-preview').innerHTML=clubPreview(target.value);hydrateIcons(modalRoot);}
   if(target.dataset.setting){const key=target.dataset.setting;settings[key]=target.type==='checkbox'?target.checked:['resolution','volume'].includes(key)?Number(target.value):target.value;if(key==='graphics'&&GRAPHICS[settings.graphics])Object.assign(settings,GRAPHICS[settings.graphics]);else if(['resolution','shadows','textures','effects','modelDetail'].includes(key))settings.graphics='custom';storeSettings(settings);document.documentElement.classList.toggle('reduced-motion',settings.reduceMotion);if(['graphics','language'].includes(key))render();}
 });
 document.addEventListener('keydown',event=>{
@@ -236,6 +246,7 @@ document.addEventListener('keydown',event=>{
   if(ui.modal&&event.key==='Tab') {const focusable=[...modalRoot.querySelectorAll('button,input,select,textarea,a[href]')].filter(el=>!el.disabled&&el.offsetParent!==null);if(!focusable.length)return;const first=focusable[0],last=focusable.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}return;}
   if(editable||ui.modal||!viewer)return;
   if([' ','ArrowLeft','ArrowRight','Tab'].includes(event.key))event.preventDefault();
+  if(event.key==='6')viewer.setCamera('broadcast');
   if(event.key===' ')viewer.toggle();if(event.key==='ArrowLeft')viewer.seek(viewer.time-10);if(event.key==='ArrowRight')viewer.seek(viewer.time+10);if(event.key==='Tab')handlers['toggle-scoreboard']();
   const index=Number(event.key)-1;if(index>=0&&index<5)viewer.setCamera(['tactical','free','follow','first-person','cinematic'][index]);
 });
@@ -243,5 +254,13 @@ window.addEventListener('hashchange',()=>{if(game){if(viewer)persistNow().catch(
 window.addEventListener('pagehide',()=>{if(game)saveCareer(game).catch(()=>{});});
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
 setInterval(()=>{if(game?.pendingMatch&&document.visibilityState==='visible')persistNow().catch(()=>{});},20000);
-async function boot(){try{game=await loadCareer();if(!game){game=createCareer();await persistNow();}render();}catch(error){console.error(error);game=createCareer();render();toast('Could not read the local save. A temporary career is open; export a backup if storage is blocked.','error');}}
+async function boot(){
+  try{
+    game=await loadCareer();ui.saves=await listSaves();
+    ui.start=!game||!location.hash||location.hash==='#/';render();
+  }catch(error){
+    console.error(error);game=null;ui.start=true;render();
+    toast('Could not read local saves. Your stored data has not been replaced. Try importing a JSON backup. '+error.message,'error');
+  }
+}
 boot();

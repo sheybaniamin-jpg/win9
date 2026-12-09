@@ -20,7 +20,7 @@ export function shell(game,route,content) {
     <div class="workspace">
       <header class="topbar"><div class="breadcrumbs"><button class="icon-button sidebar-toggle" data-action="toggle-sidebar" aria-label="Toggle navigation">${icon('panel-left-close')}</button><span>${t('Workspace')}</span>${icon('chevron-right')}<strong>${t(routeTitle(route))}</strong></div><div class="topbar-right">${!['dashboard','spectator'].includes(route)?`<button class="btn primary header-continue" data-action="continue" title="${fullDate(game)}">${live?'Resume match':due?'Match day':t('Continue')}${icon('arrow-right')}</button>`:''}<button class="search-trigger" data-action="search" aria-label="Search players and navigation">${icon('search')}<span>Quick search</span><kbd>⌘ K</kbd></button><span class="top-divider"></span><button class="notification-button icon-button" data-action="notifications" aria-label="Read organization news">${icon('bell')}${game.news.some(n=>!n.read)?'<b></b>':''}</button><button class="manager-button" data-action="main-menu"><span class="manager-avatar">${initials(game.manager)}</span><span><strong>${e(game.manager)}</strong><small>Team manager</small></span>${icon('chevron-down')}</button></div></header>
       <main id="page-content" class="page-content ${route==='spectator'?'spectator-page':''}" tabindex="-1">${content}</main>
-      <footer class="workspace-footer"><span><span class="tiny-dot"></span> YOUR LEGACY STARTS WITH THE NEXT ROUND.</span><span>ANGEL CS2 MANAGER <b>EARLY ACCESS 0.1</b></span></footer>
+      <footer class="workspace-footer"><span><span class="tiny-dot"></span> YOUR LEGACY STARTS WITH THE NEXT ROUND.</span><span>ANGEL CS2 MANAGER <b>EARLY ACCESS 0.2</b></span></footer>
     </div>
   </div>`;
 }

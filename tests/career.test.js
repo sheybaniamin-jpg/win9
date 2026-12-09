@@ -6,13 +6,13 @@ import { overall } from '../src/game/stats.js';
 import { userTeam, getPlayer, getTeam, nextFixture } from '../src/game/services.js';
 import { validateCareer } from '../src/game/persistence.js';
 
-const fresh=()=>createCareer({seed:440});
+const fresh=()=>createCareer({seed:440,mode:'founder'});
 const quiet=()=>{const g=fresh();g.competitions=[];return g;};
 test('world contains hundreds of unique players and dozens of valid organizations',()=>{
   const g=fresh();assert.equal(g.teams.length,33);assert.equal(g.players.length,342);assert.equal(new Set(g.players.map(p=>p.id)).size,g.players.length);
   assert.equal(userTeam(g).balance,428500);assert.equal(g.ledger.reduce((s,l)=>s+l.amount,0),428500);validateCareer(g);
   for(const team of g.teams){assert.equal(team.lineup.length,5);for(const id of team.lineup)assert.equal(getPlayer(g,id).teamId,team.id);}
-  assert.equal(g.results.filter(r=>[r.homeId,r.awayId].includes(g.userTeamId)).length,2);
+  assert.equal(g.results.filter(r=>[r.homeId,r.awayId].includes(g.userTeamId)).length,0);
 });
 test('rejected contracts do not mutate money or rosters; accepted signings do',()=>{
   const g=fresh(),team=userTeam(g),p=g.players.find(p=>!p.teamId),balance=team.balance;
@@ -86,7 +86,10 @@ test('training never reduces an attribute already above a prospect’s growth ce
   actions.setTraining(g,'aim','balanced');actions.advanceDay(g);assert.equal(p.attributes.aim,97);
 });
 test('a sponsor signed after a series was simulated cannot claim its win bonus',()=>{
-  const g=fresh();actions.advanceDay(g);const match=actions.startMatch(g);
+  const g=fresh();
+  // Deliberately create a clearly winning side; never rely on an incidental seed outcome.
+  for(const p of g.players.filter(p=>p.teamId===g.userTeamId))for(const key in p.attributes)p.attributes[key]=98;
+  actions.advanceDay(g);const match=actions.startMatch(g);
   assert.equal(match.winnerId,g.userTeamId);assert.deepEqual(match.sponsorSnapshot.map(s=>s.id),['nexora']);
   actions.signSponsor(g,'pulse');const before=userTeam(g).balance;actions.finishMatch(g);
   assert.equal(userTeam(g).balance-before,750);

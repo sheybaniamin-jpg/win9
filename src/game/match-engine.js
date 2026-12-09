@@ -54,6 +54,20 @@ function move(actor, dt, aggressive) {
   }
   if (dist <= step + .1) actor.route.shift();
 }
+// Authoritative capsule spacing: operators must not occupy the same point.
+// The separation is recorded in replay frames, never invented by the renderer.
+function separateActors(actors) {
+  for(let pass=0;pass<2;pass++)for(let i=0;i<actors.length;i++)for(let j=i+1;j<actors.length;j++){
+    const a=actors[i],b=actors[j];if(!alive(a)||!alive(b))continue;
+    const dx=b.x-a.x,dz=b.z-a.z,dist=Math.hypot(dx,dz),minimum=.92;
+    if(dist>=minimum)continue;
+    const nx=dist>.001?dx/dist:Math.cos(i*2.4),nz=dist>.001?dz/dist:Math.sin(i*2.4),push=(minimum-dist)*.51;
+    for(const [actor,sign]of [[a,-1],[b,1]]){
+      const next={x:clamp(actor.x+nx*push*sign,-30.7,30.7),z:clamp(actor.z+nz*push*sign,-30.7,30.7)};
+      if(lineOfSight(actor,next)){actor.x=next.x;actor.z=next.z;}
+    }
+  }
+}
 function planAttack(actor, index, tactic, site, rng) {
   const goal = `${site.toLowerCase()}_site`;
   let via;
@@ -112,7 +126,7 @@ export function simulateMap({ home, away, players, seed = 42, tacticsHome, tacti
       teamStats[player.teamIndex].spent += gear.spent;
       const spawn = MAP.nodes[side === 'T' ? 't_spawn' : 'ct_spawn'];
       const localIndex = index%5;
-      const actor = { index, player, team:player.teamIndex, side, ...gear, hp:100, x:spawn.x + (localIndex-2)*.65, z:spawn.z, angle:side==='T'?Math.PI:0, offsetX:(localIndex%3-1)*.75, offsetZ:(Math.floor(localIndex/3)-.5)*.85, lastDamage:{}, kills:0, assists:0, traded:false, flashed:0, flashBy:null, grenaded:false, lastShot:-5, saving:false, damagedAt:-10 };
+      const actor = { index, player, team:player.teamIndex, side, ...gear, holdUntil:0, hp:100, x:spawn.x + (localIndex-2)*.65, z:spawn.z, angle:side==='T'?Math.PI:0, offsetX:(localIndex%3-1)*.75, offsetZ:(Math.floor(localIndex/3)-.5)*.85, lastDamage:{}, kills:0, assists:0, traded:false, flashed:0, flashBy:null, grenaded:false, lastShot:-5, saving:false, damagedAt:-10 };
       round.equipment.push({ id:player.id, weapon:gear.weapon, money:gear.money, armor:gear.armor, kit:gear.kit, utility:[...gear.utility], side, spent:gear.spent });
       if (side === 'T') { planAttack(actor,localIndex,attackTactic,site,rng); attackers.push(actor); }
       else {
@@ -233,6 +247,7 @@ export function simulateMap({ home, away, players, seed = 42, tacticsHome, tacti
           if (hit) damage(a,enemy,amount,t,hs);
         }
       }
+      separateActors(actors);
       if (carrier && alive(carrier) && bomb.state==='carried') {
         bomb.x=carrier.x; bomb.z=carrier.z;
         const nearSite = ['A','B'].find(s=>distance(carrier,MAP.sites[s])<4.8);

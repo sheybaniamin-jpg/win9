@@ -236,7 +236,7 @@ export function startMatch(game,fixtureId=null) {
   const analyst=game.staff.find(s=>s.role==='Analyst')?.rating||0;
   const preparedTactics={...game.tactics,preparation:game.facilities.analysis*.004+analyst/10000};
   const rng=new Random(game.randomSeed);const result=simulateSeries({home,away,players:game.players,seed:rng.int(1,2147483646),bestOf:m.bestOf,tacticsHome:home.id===game.userTeamId?preparedTactics:undefined,tacticsAway:away.id===game.userTeamId?preparedTactics:undefined});
-  Object.assign(result,{fixtureId:m.id,competitionId:c.id,competition:c.name,day:game.day,sponsorSnapshot:game.sponsors.filter(s=>s.expires>game.day).map(s=>({...s})),playback:{map:0,time:0,speed:2}});
+  Object.assign(result,{fixtureId:m.id,competitionId:c.id,competition:c.name,day:game.day,sponsorSnapshot:game.sponsors.filter(s=>s.expires>game.day).map(s=>({...s})),playback:{map:0,time:0,speed:1}});
   game.randomSeed=rng.seed>>>0;game.pendingMatch=result;return result;
 }
 export function finishMatch(game) {

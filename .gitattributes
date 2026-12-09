@@ -1,0 +1,2 @@
+# Store the Windows launcher canonically; check it out with native CMD endings.
+*.cmd text eol=crlf

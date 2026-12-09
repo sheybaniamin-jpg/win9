@@ -6,7 +6,7 @@ import { saveCareer, loadCareer, listSaves, deleteSave, validateCareer } from '.
 import { advanceDay, startMatch } from '../src/game/actions.js';
 
 test('IndexedDB stores independent named slots and summaries transactionally',async()=>{
-  const game=createCareer({seed:313});await saveCareer(game,'slot-1','First story');
+  const game=createCareer({seed:313,mode:'founder'});await saveCareer(game,'slot-1','First story');
   game.teams[0].name='Second story';await saveCareer(game,'slot-2','Second story');
   const first=await loadCareer('slot-1');assert.equal(first.teams[0].name,'Angel Esports');assert.equal((await loadCareer('slot-2')).teams[0].name,'Second story');
   const saves=await listSaves();assert.equal(saves.length,2);assert.ok(saves.every(s=>s.data===undefined));assert.equal(saves.find(s=>s.id==='slot-1').summary.balance,428500);
@@ -26,5 +26,5 @@ test('imports reject missing attributes, duplicate IDs, cross-owned rosters and 
   const duplicate=structuredClone(original);duplicate.players[1].id=duplicate.players[0].id;assert.throws(()=>validateCareer(duplicate),/Duplicate/);
   const foreign=structuredClone(original);foreign.teams[0].lineup[0]=foreign.teams[1].lineup[0];assert.throws(()=>validateCareer(foreign),/ownership/);
   const unsafe=structuredClone(original);unsafe.players[0].handle='<img onerror=alert(1)>';assert.throws(()=>validateCareer(unsafe),/profile/);
-  const legacy=structuredClone(original);delete legacy.careerResults;assert.equal(validateCareer(legacy).careerResults.length,2);
+  const legacy=structuredClone(original);delete legacy.careerResults;assert.equal(validateCareer(legacy).careerResults.length,0);
 });
