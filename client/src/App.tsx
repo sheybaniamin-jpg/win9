@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleHelp,
+  ClipboardList,
   Compass,
   DoorOpen,
   Eye,
@@ -13,16 +14,20 @@ import {
   Map,
   Pause,
   Play,
+  Search,
   Settings,
   Shield,
   Sparkles,
   X,
 } from 'lucide-react';
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { FIRST_CASE_TRACES, REQUIRED_TRACES_TO_ACCUSATION } from '../../shared/src/firstCase';
 import { ORGANIZATIONS } from '../../shared/src/organizations';
 import { GameViewport } from './game/scene/GameViewport';
 import { useGameStore } from './game/state/gameStore';
+import { CaseEndingPanel, EvidenceBoardPanel, EvidenceDetailPanel } from './ui/CasePanels';
 import { getCopy } from './ui/copy';
+import { OpeningCinematic } from './ui/OpeningCinematic';
 
 type ModalProps = { onClose: () => void; children: ReactNode; eyebrow: string };
 
@@ -137,6 +142,8 @@ function MenuDialog({ onClose }: { onClose: () => void }) {
         <div className="controls-list">
           <div className="control-row"><span className="control-icon"><Compass size={17} /></span><span>{t.controlsHint}</span><div className="key-cluster"><kbd>W</kbd><div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div></div><span className="control-alt">ARROW KEYS</span></div>
           <div className="control-row"><span className="control-icon"><ArrowUpRight size={17} /></span><span>{t.runHint}</span><div className="key-cluster"><kbd>SHIFT</kbd></div><span className="control-alt">HOLD</span></div>
+          <div className="control-row"><span className="control-icon"><Search size={17} /></span><span>{t.examineHint}</span><div className="key-cluster"><kbd>E</kbd></div><span className="control-alt">NEAR A TRACE</span></div>
+          <div className="control-row"><span className="control-icon"><ClipboardList size={17} /></span><span>{t.boardHint}</span><div className="key-cluster"><kbd>B</kbd></div><span className="control-alt">OPEN BOARD</span></div>
           <div className="control-row"><span className="control-icon"><Map size={17} /></span><span>{t.mapHint}</span><div className="key-cluster"><kbd>M</kbd></div><span className="control-alt">TOGGLE</span></div>
           <div className="control-row"><span className="control-icon"><Eye size={17} /></span><span>{t.zoomHint}</span><div className="key-cluster"><kbd>SCROLL</kbd></div><span className="control-alt">WHEEL</span></div>
           <div className="control-row"><span className="control-icon"><Pause size={17} /></span><span>{t.pauseHint}</span><div className="key-cluster"><kbd>ESC</kbd></div><span className="control-alt">MENU</span></div>
@@ -158,7 +165,7 @@ function MenuDialog({ onClose }: { onClose: () => void }) {
         <div><span className="eyebrow">{t.motion}</span><p>{t.motionDescription}</p></div>
         <button className={`switch ${reducedMotion ? 'switch-on' : ''}`} aria-pressed={reducedMotion} onClick={() => setReducedMotion(!reducedMotion)}><span />{reducedMotion ? t.motionOn : t.motionOff}</button>
       </div>
-      <p className="dialog-footnote"><Settings size={14} /> Audio and accessibility options will expand with the next milestone.</p>
+      <p className="dialog-footnote"><Settings size={14} /> {t.audioSettingsNote}</p>
     </Dialog>
   );
 }
@@ -166,7 +173,7 @@ function MenuDialog({ onClose }: { onClose: () => void }) {
 function MainMenu() {
   const locale = useGameStore((state) => state.locale);
   const t = getCopy(locale);
-  const setScreen = useGameStore((state) => state.setScreen);
+  const startCinematic = useGameStore((state) => state.startCinematic);
   const resetSession = useGameStore((state) => state.resetSession);
   const panel = useGameStore((state) => state.panel);
   const setPanel = useGameStore((state) => state.setPanel);
@@ -196,7 +203,7 @@ function MainMenu() {
         <h1><span>{t.titleLineOne}</span><em>{t.titleLineTwo}</em></h1>
         <p className="hero-description">{t.introduction}</p>
         <div className="hero-actions">
-          <button className="primary-action" onClick={() => { resetSession(); setScreen('game'); }}>
+          <button className="primary-action" onClick={() => { resetSession(); startCinematic(); }}>
             <span className="action-icon"><DoorOpen size={19} strokeWidth={1.6} /></span>
             <span><strong>{t.enter}</strong><small>{t.enterHint}</small></span>
             <ChevronRight className="action-chevron" size={19} />
@@ -228,9 +235,21 @@ function GameHUD() {
   const room = useGameStore((state) => state.room);
   const setPaused = useGameStore((state) => state.setPaused);
   const setMapOpen = useGameStore((state) => state.setMapOpen);
+  const setEvidenceBoardOpen = useGameStore((state) => state.setEvidenceBoardOpen);
+  const discoverEvidence = useGameStore((state) => state.discoverEvidence);
   const mapOpen = useGameStore((state) => state.mapOpen);
+  const evidenceBoardOpen = useGameStore((state) => state.evidenceBoardOpen);
+  const activeEvidenceId = useGameStore((state) => state.activeEvidenceId);
+  const nearbyEvidenceId = useGameStore((state) => state.nearbyEvidenceId);
+  const foundEvidenceIds = useGameStore((state) => state.foundEvidenceIds);
+  const caseOutcome = useGameStore((state) => state.caseOutcome);
   const paused = useGameStore((state) => state.paused);
   const roomLabel = t.roomNames[room as keyof typeof t.roomNames] ?? room;
+  const nearbyTrace = FIRST_CASE_TRACES.find((trace) => trace.id === nearbyEvidenceId);
+  const evidenceCount = foundEvidenceIds.length;
+  const objectiveText = evidenceCount < REQUIRED_TRACES_TO_ACCUSATION
+    ? t.collectObjective.replace('{count}', String(evidenceCount))
+    : t.accuseObjective.replace('{count}', String(evidenceCount));
   return (
     <div className={`game-hud ${locale === 'fa' ? 'rtl-copy' : ''}`}>
       <header className="hud-top">
@@ -238,13 +257,22 @@ function GameHUD() {
           <div className="hud-brand"><span className="hud-monogram">H</span><span>THE HOLLOW</span><i /></div>
           <div className="hud-case-tag"><span className="eyebrow">{t.caseNumber}</span><strong>{roomLabel}</strong></div>
         </div>
-        <div className="hud-session"><span className="local-led" /><div><strong>{t.localOnly}</strong><small>{t.noNetwork}</small></div><div className="session-separator" /><button className="hud-icon" onClick={() => setPaused(true)} aria-label={t.pauseHint}><Pause size={17} /></button></div>
+        <div className="hud-actions">
+          <button className={`evidence-board-launch ${evidenceBoardOpen ? 'evidence-board-launch-active' : ''}`} onClick={() => setEvidenceBoardOpen(!evidenceBoardOpen)}><ClipboardList size={15} /><span>{t.evidenceBoard}</span><b>{evidenceCount}/5</b></button>
+          <div className="hud-session"><span className="local-led" /><div><strong>{t.localOnly}</strong><small>{t.noNetwork}</small></div><div className="session-separator" /><button className="hud-icon" onClick={() => setPaused(true)} aria-label={t.pauseHint}><Pause size={17} /></button></div>
+        </div>
       </header>
 
       <div className="objective-card">
-        <span className="objective-index">01</span>
-        <div><span className="eyebrow">{t.objective}</span><p>{t.objectiveText}</p></div>
+        <span className="objective-index">{String(Math.min(evidenceCount, 5)).padStart(2, '0')}</span>
+        <div><span className="eyebrow">{t.investigation}</span><p>{objectiveText}</p><div className="objective-progress"><span style={{ width: `${(evidenceCount / 5) * 100}%` }} /></div></div>
       </div>
+
+      {nearbyTrace && !paused && !evidenceBoardOpen && !activeEvidenceId && caseOutcome === 'investigating' && (
+        <button className="interaction-prompt" onClick={() => discoverEvidence(nearbyTrace.id)} aria-label={`${t.examinePrompt}: ${nearbyTrace.title[locale]}`}>
+          <kbd>E</kbd><span><small>{t.examinePrompt}</small><strong>{nearbyTrace.title[locale]}</strong></span><Search size={16} />
+        </button>
+      )}
 
       <footer className="hud-bottom">
         <div className="hud-room-indicator"><span className="room-marker" /><div><span className="eyebrow">{t.currentArea}</span><strong>{roomLabel}</strong></div></div>
@@ -252,6 +280,10 @@ function GameHUD() {
           <div className="dock-control"><span className="key-cluster mini"><kbd>W</kbd><div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div></span><span>{t.controlsHint}</span></div>
           <span className="dock-divider" />
           <div className="dock-control"><kbd className="single-key">SHIFT</kbd><span>{t.runHint}</span></div>
+          <span className="dock-divider" />
+          <div className="dock-control"><kbd className="single-key">E</kbd><span>{t.examineHint}</span></div>
+          <span className="dock-divider" />
+          <button className={`dock-control map-toggle ${evidenceBoardOpen ? 'map-toggle-active' : ''}`} onClick={() => setEvidenceBoardOpen(!evidenceBoardOpen)}><kbd className="single-key">B</kbd><span>{t.evidenceBoardShort}</span></button>
           <span className="dock-divider" />
           <button className={`dock-control map-toggle ${mapOpen ? 'map-toggle-active' : ''}`} onClick={() => setMapOpen(!mapOpen)}><kbd className="single-key">M</kbd><span>{t.mapHint}</span></button>
           <span className="dock-divider" />
@@ -270,6 +302,9 @@ function GameHUD() {
           <div className="map-panel-footer"><span><i className="map-legend-dot" />{t.mapLegend}</span><span>5 ROOMS MAPPED</span></div>
         </aside>
       )}
+      {caseOutcome !== 'investigating' && <CaseEndingPanel />}
+      {caseOutcome === 'investigating' && activeEvidenceId && <EvidenceDetailPanel />}
+      {caseOutcome === 'investigating' && evidenceBoardOpen && <EvidenceBoardPanel />}
       {paused && <PauseDialog />}
     </div>
   );
@@ -307,7 +342,7 @@ export function App() {
   return (
     <div className={`app-shell ${screen === 'game' ? 'in-game' : 'at-menu'} ${locale === 'fa' ? 'locale-fa' : ''}`}>
       <GameViewport />
-      {screen === 'menu' ? <MainMenu /> : <GameHUD />}
+      {screen === 'menu' ? <MainMenu /> : screen === 'cinematic' ? <OpeningCinematic /> : <GameHUD />}
     </div>
   );
 }

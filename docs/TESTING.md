@@ -8,18 +8,18 @@ npm test
 npm run build
 ```
 
-The current unit tests cover the canonical three-organization dataset and room-name lookup boundaries. TypeScript checks both client and shared source. The production build verifies the static browser bundle.
+The current 12 tests cover menu/modal button flows, cutscene-to-game transitions, evidence-board access, store-level trace/accusation behavior, the pure case gate, organization canon and room-name lookup. TypeScript checks client and shared source. The production build verifies the static browser bundle and copies the Persian MP3 into `dist/audio/`.
 
 ## Manual M1 acceptance checklist
 
-- [ ] Main menu loads with the local incident, archive, case file, field guide and settings actions.
+- [ ] Main-menu archive, case, controls and settings buttons open their panels; close buttons dismiss them.
 - [ ] English/Persian toggle changes copy direction; reduced motion suppresses title-screen movement and interface animation.
-- [ ] Entering the wing shows the investigator and a responsive HUD.
-- [ ] WASD and arrow keys move; diagonal movement is normalized; Shift runs.
-- [ ] Solid exterior and inner walls prevent leaving the mansion; door openings connect all five map areas.
-- [ ] Camera tracks smoothly, scroll changes zoom, M toggles the floor plan, and Esc opens/resumes the pause screen.
-- [ ] Returning to the menu and starting again resets the local exploration position.
-- [ ] Build in a desktop browser and watch for WebGL/physics errors, then repeat at narrow/mobile viewport widths for UI overflow.
+- [ ] Enter starts the camera/door cinematic; verify Persian narration, matching captions, mute, blocked-autoplay prompt and Esc/Space skip.
+- [ ] WASD/arrow keys move; diagonal speed is normalized; Shift runs; E or clicking a nearby trace opens its detail panel.
+- [ ] Find at least three different traces; B opens the board; early accusation is disabled; a wrong accusation costs a mark; correct and failed endings work.
+- [ ] Solid boundaries prevent leaving the mansion; room transitions, M floor plan, scroll zoom and Esc pause/resume work.
+- [ ] Returning to menu and restarting resets case evidence and position.
+- [ ] Check desktop and narrow viewport widths, WebGL/physics errors, loaded MP3, keyboard focus and map/panel overlap.
 
 ## Future acceptance tests (not available yet)
 

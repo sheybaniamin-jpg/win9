@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { EntranceDoors } from './EntranceDoors';
 
 const WALL_HEIGHT = 3.7;
 const WALL_THICKNESS = 0.36;
@@ -423,7 +424,9 @@ export function Mansion() {
       <Wall position={[-15, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 24.4]} tone={outerTone} orientation="z" trim={false} />
       <Wall position={[15, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 24.4]} tone={outerTone} orientation="z" trim={false} />
       <Wall position={[0, WALL_HEIGHT / 2, -12]} size={[30, WALL_HEIGHT, WALL_THICKNESS]} tone={outerTone} trim={false} />
-      <Wall position={[0, WALL_HEIGHT / 2, 12]} size={[30, WALL_HEIGHT, WALL_THICKNESS]} tone={outerTone} trim={false} />
+      <Wall position={[-8.1, WALL_HEIGHT / 2, 12]} size={[13.8, WALL_HEIGHT, WALL_THICKNESS]} tone={outerTone} trim={false} />
+      <Wall position={[8.1, WALL_HEIGHT / 2, 12]} size={[13.8, WALL_HEIGHT, WALL_THICKNESS]} tone={outerTone} trim={false} />
+      <EntranceDoors />
 
       {/* Internal partitions leave deliberate, readable doorways between the five connected spaces. */}
       <Wall position={[-8, WALL_HEIGHT / 2, -4.25]} size={[WALL_THICKNESS, WALL_HEIGHT, 5.5]} tone={wallTone} orientation="z" />

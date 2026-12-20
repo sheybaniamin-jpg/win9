@@ -2,11 +2,12 @@
 
 ## Implemented now
 
-- `client/`: browser UI and real-time rendering. `GameViewport` owns the Canvas and Rapier world; `Mansion` owns scene geometry; `PlayerController` owns local keyboard input and the local physics body; `gameStore` holds transient menu/session presentation state.
-- `shared/`: serializable domain interfaces and canonical definitions for the three organizations. `organizations.ts` is imported by the archive UI and is intended to be consumed by future services.
-- `docs/`: status, test instructions and forward-looking deployment notes.
+- `client/`: browser UI and rendering. `GameViewport` owns the Canvas and camera; `PlayWorld` mounts Rapier only after play begins; `Mansion` owns render geometry and `MansionCollisions` its physics colliders; `PlayerController` handles local input/nearby traces; `ClueObjects` renders the five authored props; `gameStore` holds transient session/case state.
+- `shared/`: canonical organizations and serializable types plus a pure accusation gate for the one authored case. The browser currently calls it locally; this does not make the case server-authoritative.
+- `public/audio/`: the static Persian opening narrator file. Captions and playback fallback are in `client/src/ui/OpeningCinematic.tsx`.
+- `docs/`: status, tests, audio notes and forward-looking deployment notes.
 
-There is no server process, persistent store or external API in this version. The browser session is local and transient. The hard-coded opening incident is presentation text, not AI output.
+There is no server process, persistent store, external AI API or dynamic TTS API in this version. The case and ending are authored; only the opening voice-over is a bundled generated audio asset. The browser session is local and transient.
 
 ## Target online boundary (planned, not shipped)
 

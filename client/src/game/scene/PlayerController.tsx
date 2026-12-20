@@ -2,6 +2,7 @@ import { CapsuleCollider, type RapierRigidBody, RigidBody } from '@react-three/r
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
+import { FIRST_CASE_TRACES } from '../../../../shared/src/firstCase';
 import { useGameStore } from '../state/gameStore';
 import { Investigator } from './Investigator';
 
@@ -32,8 +33,18 @@ export function PlayerController({ bodyRef }: { bodyRef: RefObject<RapierRigidBo
         event.preventDefault();
         setPaused(!useGameStore.getState().paused);
       }
-      if (event.code === 'KeyM' && !event.repeat) {
+      if (event.code === 'KeyM' && !event.repeat && !useGameStore.getState().paused) {
         setMapOpen(!useGameStore.getState().mapOpen);
+      }
+      if (event.code === 'KeyB' && !event.repeat && !useGameStore.getState().paused) {
+        const state = useGameStore.getState();
+        state.setEvidenceBoardOpen(!state.evidenceBoardOpen);
+      }
+      if (event.code === 'KeyE' && !event.repeat) {
+        const state = useGameStore.getState();
+        if (!state.paused && !state.evidenceBoardOpen && !state.activeEvidenceId && state.nearbyEvidenceId) {
+          state.discoverEvidence(state.nearbyEvidenceId);
+        }
       }
     };
     const onUp = (event: KeyboardEvent) => { input.current[event.code] = false; };
@@ -57,7 +68,8 @@ export function PlayerController({ bodyRef }: { bodyRef: RefObject<RapierRigidBo
     direction.current.set(x, 0, z);
     if (direction.current.lengthSq() > 1) direction.current.normalize();
 
-    const active = direction.current.lengthSq() > 0.01 && !useGameStore.getState().paused;
+    const gameState = useGameStore.getState();
+    const active = direction.current.lengthSq() > 0.01 && !gameState.paused && !gameState.evidenceBoardOpen && !gameState.activeEvidenceId && gameState.caseOutcome === 'investigating';
     const speed = keys.ShiftLeft || keys.ShiftRight ? 5.05 : 3.55;
     const velocity = body.linvel();
     body.setLinvel({
@@ -73,11 +85,21 @@ export function PlayerController({ bodyRef }: { bodyRef: RefObject<RapierRigidBo
     }
 
     if (moving !== active) setMoving(active);
-    if (active && clock.elapsedTime - lastPositionSync.current > 0.14) {
+    if (clock.elapsedTime - lastPositionSync.current > 0.12) {
       const position = body.translation();
       const nextRoom = roomForPosition(position.x, position.z);
       lastPositionSync.current = clock.elapsedTime;
       setRoom(nextRoom, [position.x, position.z]);
+      let closestId: string | null = null;
+      let closestDistance = 1.85;
+      for (const trace of FIRST_CASE_TRACES) {
+        const distance = Math.hypot(position.x - trace.position[0], position.z - trace.position[1]);
+        if (distance < closestDistance) {
+          closestId = trace.id;
+          closestDistance = distance;
+        }
+      }
+      useGameStore.getState().setNearbyEvidence(closestId);
     }
   });
 

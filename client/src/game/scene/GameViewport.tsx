@@ -11,6 +11,7 @@ const PlayWorld = lazy(() => import('./PlayWorld').then((module) => ({ default: 
 function CameraDirector({ bodyRef }: { bodyRef: RefObject<RapierRigidBody | null> }) {
   const { camera } = useThree();
   const screen = useGameStore((state) => state.screen);
+  const cinematicStartedAt = useGameStore((state) => state.cinematicStartedAt);
   const reducedMotion = useGameStore((state) => state.reducedMotion);
   const zoom = useGameStore((state) => state.zoom);
   const setZoom = useGameStore((state) => state.setZoom);
@@ -32,6 +33,27 @@ function CameraDirector({ bodyRef }: { bodyRef: RefObject<RapierRigidBody | null
       const time = reducedMotion ? 0 : clock.elapsedTime;
       const target = new THREE.Vector3(Math.sin(time * 0.12) * 0.55, 0.7, -0.3);
       const position = new THREE.Vector3(3.5 + Math.sin(time * 0.09) * 0.7, 18.5, 27.5 + Math.cos(time * 0.08) * 0.5);
+      smoothTarget.current.lerp(target, amount);
+      smoothPosition.current.lerp(position, amount);
+    } else if (screen === 'cinematic') {
+      const seconds = Math.max(0, (Date.now() - cinematicStartedAt) / 1000);
+      const exteriorPosition = new THREE.Vector3(1.4, 14.5, 30);
+      const exteriorTarget = new THREE.Vector3(0, 1.8, 9.4);
+      const doorwayPosition = new THREE.Vector3(0.2, 8.4, 21.5);
+      const doorwayTarget = new THREE.Vector3(0, 1.9, 11.7);
+      const interiorPosition = new THREE.Vector3(0, 10.8, 8.8);
+      const interiorTarget = new THREE.Vector3(0, 1.4, 1.8);
+      const position = new THREE.Vector3();
+      const target = new THREE.Vector3();
+      if (seconds < 4.5) {
+        const progress = THREE.MathUtils.smoothstep(seconds, 0, 4.5);
+        position.lerpVectors(exteriorPosition, doorwayPosition, progress);
+        target.lerpVectors(exteriorTarget, doorwayTarget, progress);
+      } else {
+        const progress = THREE.MathUtils.smoothstep(seconds, 4.5, 10.5);
+        position.lerpVectors(doorwayPosition, interiorPosition, progress);
+        target.lerpVectors(doorwayTarget, interiorTarget, progress);
+      }
       smoothTarget.current.lerp(target, amount);
       smoothPosition.current.lerp(position, amount);
     } else {
