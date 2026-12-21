@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OPERATION IRONFALL — Tactical FPS</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.js"}}
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="crosshair"><span class="ch t"></span><span class="ch b"></span><span class="ch l"></span><span class="ch r"></span><span class="ch dot"></span></div>
+  <div id="hitmarker">✕</div>
+  <div id="damage-vignette"></div>
+  <div id="suppression-overlay"></div>
+  <div id="hud-top">
+    <div id="compass"><div id="compass-strip"></div><div id="compass-marker"></div></div>
+    <div id="objective-tracker"><div class="obj-title">OBJECTIVES</div><div id="objective-list"></div></div>
+    <div id="squad-status"></div>
+  </div>
+  <div id="hud-bottom-left">
+    <div id="health-bar"><div id="health-fill"></div><span id="health-num">100</span></div>
+    <div id="armor-bar"><div id="armor-fill"></div></div>
+    <div id="stamina-bar"><div id="stamina-fill"></div></div>
+    <div id="stance-indicator">STANDING</div>
+  </div>
+  <div id="hud-bottom-right">
+    <div id="weapon-name">M4A1</div>
+    <div id="fire-mode">AUTO</div>
+    <div id="ammo-display"><span id="ammo-mag">30</span><span id="ammo-reserve">/ 120</span></div>
+    <div id="weapon-slots"></div>
+    <div id="grenade-display">FRAG ×2 <span class="key">[G]</span></div>
+    <div id="medkit-display">MEDKIT ×1 <span class="key">[H]</span></div>
+  </div>
+  <div id="interact-prompt" class="hidden">[E] Interact</div>
+  <div id="killfeed"></div>
+  <div id="subtitle"></div>
+  <div id="intel-toast" class="hidden"></div>
+  <div id="fps-counter"></div>
+</div>
+
+<!-- Main menu -->
+<div id="menu" class="screen">
+  <div class="menu-bg"></div>
+  <div class="menu-content">
+    <div class="game-logo">OPERATION<span>IRONFALL</span></div>
+    <div class="game-sub">TACTICAL INFILTRATION · SINGLE PLAYER · 3D FPS</div>
+    <div class="menu-buttons">
+      <button id="btn-deploy" class="btn-primary">▶ DEPLOY</button>
+      <button id="btn-loadout" class="btn">WEAPON LOADOUT</button>
+      <button id="btn-settings" class="btn">SETTINGS</button>
+      <button id="btn-help" class="btn">FIELD MANUAL</button>
+    </div>
+    <div class="menu-footer">WASD Move · Mouse Aim · LMB Fire · RMB ADS · R Reload · Q Lean · C Crouch · Shift Sprint · G Grenade · H Medkit · TAB Map · ESC Pause</div>
+    <div id="menu-stats"></div>
+  </div>
+</div>
+
+<!-- Briefing -->
+<div id="briefing" class="screen hidden">
+  <div class="panel">
+    <h2>MISSION BRIEFING</h2>
+    <div class="brief-class">OP-01 // OUTPOST IRONFALL</div>
+    <p>Hostile forces have seized the Ironfall outpost. Infiltrate under cover of dusk, neutralize the garrison, destroy the comms relay, and hold the extraction zone until the bird arrives.</p>
+    <div class="brief-objectives">
+      <div>▸ PHASE 1 — Clear the outpost (eliminate all hostiles)</div>
+      <div>▸ PHASE 2 — Destroy the comms relay (plant charge at the antenna)</div>
+      <div>▸ PHASE 3 — Defend the extraction zone until evac</div>
+    </div>
+    <div class="brief-intel">Intel: Enemy patrols rotate between the barracks and watchtower. Suppressive fire degrades accuracy. Armor-piercing rounds defeat heavy plates. Collect intel to reveal enemy positions.</div>
+    <button id="btn-start-mission" class="btn-primary">BEGIN INFILTRATION</button>
+  </div>
+</div>
+
+<!-- Loadout -->
+<div id="loadout" class="screen hidden">
+  <div class="panel wide">
+    <h2>WEAPON LOADOUT — MODULAR ARMORY</h2>
+    <div class="loadout-grid">
+      <div id="loadout-weapons"></div>
+      <div id="loadout-detail"></div>
+    </div>
+    <div class="loadout-attachments" id="loadout-attachments"></div>
+    <button id="btn-loadout-back" class="btn">← BACK</button>
+  </div>
+</div>
+
+<!-- Settings -->
+<div id="settings" class="screen hidden">
+  <div class="panel">
+    <h2>SETTINGS</h2>
+    <div class="setting-row"><label>Sensitivity</label><input type="range" id="set-sens" min="0.2" max="3" step="0.1" value="1"></div>
+    <div class="setting-row"><label>Field of View</label><input type="range" id="set-fov" min="70" max="110" step="1" value="90"></div>
+    <div class="setting-row"><label>Shadow Quality</label><select id="set-shadow"><option value="1024">Low</option><option value="2048" selected>Medium</option><option value="4096">High</option></select></div>
+    <div class="setting-row"><label>Render Scale</label><input type="range" id="set-scale" min="0.5" max="1.5" step="0.1" value="1"></div>
+    <div class="setting-row"><label>Volume</label><input type="range" id="set-vol" min="0" max="1" step="0.05" value="0.8"></div>
+    <div class="setting-row"><label>Show Profiler</label><input type="checkbox" id="set-profiler"></div>
+    <button id="btn-settings-back" class="btn">← BACK</button>
+  </div>
+</div>
+
+<!-- Help -->
+<div id="help" class="screen hidden">
+  <div class="panel">
+    <h2>FIELD MANUAL</h2>
+    <div class="help-grid">
+      <div><b>Movement</b><br>WASD move · Shift sprint · C crouch · Space jump · Q/E lean (hold) · Double-tap A/D strafe</div>
+      <div><b>Combat</b><br>LMB fire · RMB aim · R reload · F fire-mode · 1-4 weapons · G grenade · H medkit · X inspect</div>
+      <div><b>Tactics</b><br>Suppression pins enemies · Flanking AI hunts your position · Use cover — enemies seek it too · Headshots ×2.5 damage</div>
+      <div><b>Ballistics</b><br>Bullet drop & drag modeled · Penetration by material · AP rounds defeat armor · Suppressor reduces detection radius</div>
+    </div>
+    <button id="btn-help-back" class="btn">← BACK</button>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="pause" class="screen hidden">
+  <div class="panel">
+    <h2>PAUSED</h2>
+    <button id="btn-resume" class="btn-primary">RESUME</button>
+    <button id="btn-restart" class="btn">RESTART MISSION</button>
+    <button id="btn-quit" class="btn">ABORT TO MENU</button>
+  </div>
+</div>
+
+<!-- Debrief -->
+<div id="debrief" class="screen hidden">
+  <div class="panel">
+    <h2 id="debrief-title">MISSION COMPLETE</h2>
+    <div id="debrief-stats"></div>
+    <button id="btn-debrief-menu" class="btn-primary">RETURN TO MENU</button>
+  </div>
+</div>
+
+<!-- Tactical map -->
+<div id="tacmap" class="hidden"><canvas id="tacmap-canvas" width="480" height="480"></canvas><div class="tacmap-label">TACTICAL MAP — TAB to close</div></div>
+
+<div id="loading">LOADING…</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "operation-ironfall",
+  "version": "1.0.0",
+  "description": "OPERATION IRONFALL — 3D first-person tactical military shooter (Three.js/WebGL)",
+  "type": "module",
+  "scripts": {
+    "serve": "python3 -m http.server 8080",
+    "test": "node test/smoke.mjs"
+  },
+  "devDependencies": {
+    "three": "0.160.0"
+  }
+}
